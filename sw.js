@@ -2,7 +2,7 @@
 //
 // ■ ファイルを増やしたときは下の FILES に追記し、CACHE の番号(v1→v2)を上げる
 //   (番号を上げないとスマホが古い版を持ち続けることがある)
-var CACHE = "dot-calc-v1";
+var CACHE = "dot-calc-v2";
 
 var FILES = [
 	"./",

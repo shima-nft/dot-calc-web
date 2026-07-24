@@ -19,29 +19,34 @@
 			<canvas id="lcd"></canvas>
 		</div>
 		<div id="keys">
-			<button class="key" id="key-c"     data-key="C"><canvas class="key-label" data-char="C"></canvas></button>
-			<button class="key" id="key-bs"    data-key="⌫"><canvas class="key-label" data-char="←"></canvas></button>
-			<button class="key" id="key-paren" data-key="()"><canvas class="key-label" data-char="()"></canvas></button>
-			<button class="key" id="key-man"   data-key="人"><canvas class="key-label" data-char="人"></canvas></button>
-			<button class="key" id="key-div"   data-key="/"><canvas class="key-label" data-char="/"></canvas></button>
-			<button class="key" id="key-7"     data-key="7"><canvas class="key-label" data-char="7"></canvas></button>
-			<button class="key" id="key-8"     data-key="8"><canvas class="key-label" data-char="8"></canvas></button>
-			<button class="key" id="key-9"     data-key="9"><canvas class="key-label" data-char="9"></canvas></button>
-			<button class="key" id="key-frac"  data-key="⁄"><canvas class="key-label" data-char="⁄"></canvas></button>
-			<button class="key" id="key-mul"   data-key="*"><canvas class="key-label" data-char="*"></canvas></button>
-			<button class="key" id="key-4"     data-key="4"><canvas class="key-label" data-char="4"></canvas></button>
-			<button class="key" id="key-5"     data-key="5"><canvas class="key-label" data-char="5"></canvas></button>
-			<button class="key" id="key-6"     data-key="6"><canvas class="key-label" data-char="6"></canvas></button>
-			<button class="key" id="key-sqrt"  data-key="√"><canvas class="key-label" data-char="√"></canvas></button>
-			<button class="key" id="key-sub"   data-key="-"><canvas class="key-label" data-char="-"></canvas></button>
-			<button class="key" id="key-1"     data-key="1"><canvas class="key-label" data-char="1"></canvas></button>
-			<button class="key" id="key-2"     data-key="2"><canvas class="key-label" data-char="2"></canvas></button>
-			<button class="key" id="key-3"     data-key="3"><canvas class="key-label" data-char="3"></canvas></button>
-			<button class="key" id="key-approx" data-key="≈"><canvas class="key-label" data-char="≈"></canvas></button>
-			<button class="key" id="key-add"   data-key="+"><canvas class="key-label" data-char="+"></canvas></button>
-			<button class="key" id="key-0"     data-key="0"><canvas class="key-label" data-char="0"></canvas></button>
-			<button class="key" id="key-dot"   data-key="."><canvas class="key-label" data-char="."></canvas></button>
-			<button class="key" id="key-eq"    data-key="="><canvas class="key-label" data-char="="></canvas></button>
+			<button class="key fn" data-key="←"><canvas class="key-label" data-char="←"></canvas></button>
+			<button class="key fn" data-key="→"><canvas class="key-label" data-char="→"></canvas></button>
+			<button class="key fn" data-key="↑"><canvas class="key-label" data-char="↑"></canvas></button>
+			<button class="key fn" data-key="↓"><canvas class="key-label" data-char="↓"></canvas></button>
+			<button class="key fn" data-key="DEL"><canvas class="key-label wide" data-char="DEL"></canvas></button>
+			<button class="key fn" data-key="C"><canvas class="key-label" data-char="C"></canvas></button>
+			<button class="key fn" data-key="("><canvas class="key-label" data-char="("></canvas></button>
+			<button class="key fn" data-key=")"><canvas class="key-label" data-char=")"></canvas></button>
+			<button class="key fn" data-key="√"><canvas class="key-label" data-char="√"></canvas></button>
+			<button class="key fn" data-key="⁄"><canvas class="key-label" data-char="⁄"></canvas></button>
+			<button class="key fn" data-key="≈"><canvas class="key-label" data-char="≈"></canvas></button>
+			<button class="key fn" data-key="人"><canvas class="key-label" data-char="人"></canvas></button>
+			<button class="key" data-key="7"><canvas class="key-label" data-char="7"></canvas></button>
+			<button class="key" data-key="8"><canvas class="key-label" data-char="8"></canvas></button>
+			<button class="key" data-key="9"><canvas class="key-label" data-char="9"></canvas></button>
+			<button class="key op" data-key="/"><canvas class="key-label" data-char="÷"></canvas></button>
+			<button class="key" data-key="4"><canvas class="key-label" data-char="4"></canvas></button>
+			<button class="key" data-key="5"><canvas class="key-label" data-char="5"></canvas></button>
+			<button class="key" data-key="6"><canvas class="key-label" data-char="6"></canvas></button>
+			<button class="key op" data-key="*"><canvas class="key-label" data-char="×"></canvas></button>
+			<button class="key" data-key="1"><canvas class="key-label" data-char="1"></canvas></button>
+			<button class="key" data-key="2"><canvas class="key-label" data-char="2"></canvas></button>
+			<button class="key" data-key="3"><canvas class="key-label" data-char="3"></canvas></button>
+			<button class="key op" data-key="-"><canvas class="key-label" data-char="-"></canvas></button>
+			<button class="key" data-key="0"><canvas class="key-label" data-char="0"></canvas></button>
+			<button class="key" data-key="."><canvas class="key-label" data-char="."></canvas></button>
+			<button class="key eq" data-key="="><canvas class="key-label" data-char="="></canvas></button>
+			<button class="key op" data-key="+"><canvas class="key-label" data-char="+"></canvas></button>
 		</div>
 		<!-- ゲーム中だけ表示されるGB風パッド(誤タップ防止の大ボタン) -->
 		<div id="gamepad">

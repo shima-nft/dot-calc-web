@@ -44,6 +44,8 @@
 			score: 0,
 			dead: false,
 			blink: 0,
+			flash: 0,                // ぶつかった瞬間の明フラッシュ(秒)。DUELの決着と同じ演出
+			shake: 0,                // ぶつかった瞬間の画面揺れ(秒)。DUELの決着と同じ演出
 			flapAge: 9               // 最後に羽ばたいてからの秒(スプライト切替用)
 		};
 	}
@@ -60,6 +62,8 @@
 	function die() {
 		st.dead = true;
 		st.blink = 0;
+		st.flash = 0.12;   // 一瞬明るくフラッシュ(DUELの決着と同じ)
+		st.shake = 0.25;   // 画面を短く揺らす(DUELの決着と同じ)
 		if (st.score > hi) { hi = st.score; saveHi(); }
 		if (beep) beep(220, 0.18);
 	}
@@ -67,6 +71,8 @@
 	function update(dt) {
 		if (st.dead) {
 			st.blink += dt;
+			if (st.flash > 0) st.flash -= dt; // フラッシュを減衰
+			if (st.shake > 0) st.shake -= dt; // 揺れを減衰
 			return;
 		}
 		st.flapAge += dt;
@@ -116,8 +122,12 @@
 	function draw() {
 		var F = global.DotFont;
 		var SP = global.DotSprites;
-		ctx.fillStyle = GB[2];
+		ctx.fillStyle = st.flash > 0 ? GB[3] : GB[2]; // ぶつかった瞬間は明るくフラッシュ
 		ctx.fillRect(0, 0, W, H);
+		ctx.save();
+		if (st.shake > 0) { // ぶつかった瞬間は画面を±1ドット揺らす
+			ctx.translate(Math.floor(Math.random() * 3) - 1, Math.floor(Math.random() * 3) - 1);
+		}
 		ctx.fillStyle = GB[0];
 
 		// 地面と天井のライン
@@ -149,6 +159,7 @@
 				F.drawText(ctx, "PUSH", Math.floor((W - F.textWidth(4)) / 2), 32, GB[0]);
 			}
 		}
+		ctx.restore();
 	}
 
 	function tick() {

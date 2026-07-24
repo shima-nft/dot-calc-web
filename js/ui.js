@@ -39,6 +39,32 @@
 		return insertAt === null ? tokens.length : insertAt;
 	}
 
+	// カーソルが今どの分数(frac区切り)の近くにいるか。無ければ -1
+	function fracForCursor() {
+		var c = cursorIndex();
+		var best = -1, bestD = 1e9;
+		for (var i = 0; i < tokens.length; i++) {
+			if (tokens[i].t === "frac" && c >= i - 1 && c <= i + 2) {
+				var d = Math.min(Math.abs(c - i), Math.abs(c - (i + 2)));
+				if (d < bestD) { bestD = d; best = i; }
+			}
+		}
+		return best;
+	}
+
+	// ↑=分子スロット / ↓=分母スロット へカーソルを移す(分数の中にいる時だけ)
+	function moveToFracSlot(which) {
+		var k = fracForCursor();
+		if (k < 0) return false;
+		if (which === "num") {
+			insertAt = k;
+		} else {
+			var denomPos = (k + 1 < tokens.length) ? k + 2 : k + 1;
+			insertAt = denomPos >= tokens.length ? null : denomPos;
+		}
+		return true;
+	}
+
 	// ---- 描画 ----
 	function displayTokens() {
 		if (phase !== "input") return tokens;
@@ -176,12 +202,12 @@
 		lctx.fillRect(0, 0, LCD_W, LCD_H);
 		// 1 RUN / 2 FLY / 3 DUEL。人キーで電卓へ戻る
 		// (PET は一旦メニューから外している。js/pet.js は残置=復活可能)
-		drawSprite(lctx, DotSprites.RUN[0], 14, 4);
-		DotFont.drawText(lctx, "1 RUN", 26, 4, GB[0]);
-		drawSprite(lctx, DotSprites.FLY_DOWN, 14, 17);
-		DotFont.drawText(lctx, "2 FLY", 26, 17, GB[0]);
-		drawSprite(lctx, DotSprites.DUEL_IDLE, 14, 30);
-		DotFont.drawText(lctx, "3 DUEL", 26, 30, GB[0]);
+		drawSprite(lctx, DotSprites.RUN[0], 25, 6);
+		DotFont.drawText(lctx, "1 RUN", 37, 6, GB[0]);
+		drawSprite(lctx, DotSprites.FLY_DOWN, 25, 19);
+		DotFont.drawText(lctx, "2 FLY", 37, 19, GB[0]);
+		drawSprite(lctx, DotSprites.DUEL_IDLE, 25, 32);
+		DotFont.drawText(lctx, "3 DUEL", 37, 32, GB[0]);
 	}
 
 	// ---- ゲームパッド(ゲーム中は電卓キーを隠して大ボタンに切り替え=誤タップ防止) ----
@@ -224,12 +250,14 @@
 	function startGame(game) {
 		mode = "game";
 		activeGame = game;
-		showPad(game.pad || ["act"]);
+		// 先にstart()で状態を初期化してからパッドを出す
+		// (でないと前回のDUELのmagicLv等が残り、魔法ボタンが最初から出てしまう)
 		// refreshPad: ゲーム側でボタンが増えたとき(例: 魔法を習得)に呼んでもらう
 		activeGame.start(lctx, LCD_W, LCD_H, {
 			beep: beep,
 			refreshPad: function () { showPad(activeGame.pad || ["act"]); }
 		});
+		showPad(game.pad || ["act"]);
 	}
 
 	function padDown(action) {
@@ -337,7 +365,23 @@
 			startFreshIfResult();
 			insertToken({ t: "rp" });
 			beep(660, 0.07);
-		} else if (key === "⌫") {
+		} else if (key === "←") {
+			if (phase === "input") {
+				var ciL = cursorIndex();
+				if (ciL > 0) insertAt = ciL - 1;
+				beep(770, 0.04);
+			}
+		} else if (key === "→") {
+			if (phase === "input") {
+				var ciR = cursorIndex();
+				if (ciR < tokens.length) { insertAt = ciR + 1; if (insertAt >= tokens.length) insertAt = null; }
+				beep(770, 0.04);
+			}
+		} else if (key === "↑") {
+			if (phase === "input") { moveToFracSlot("num"); beep(770, 0.04); }
+		} else if (key === "↓") {
+			if (phase === "input") { moveToFracSlot("den"); beep(770, 0.04); }
+		} else if (key === "DEL") {
 			if (phase === "result") {
 				phase = "input"; // 答え表示から式の編集に戻る
 				errShown = false;
@@ -459,12 +503,16 @@
 			return;
 		}
 		if (k === "Enter") k = "=";
-		else if (k === "Escape" || k === "Delete") k = "C";
-		else if (k === "Backspace") k = "⌫";
+		else if (k === "Escape") k = "C";
+		else if (k === "Backspace" || k === "Delete") { press("DEL"); ev.preventDefault(); return; }
+		else if (k === "ArrowLeft") k = "←";
+		else if (k === "ArrowRight") k = "→";
+		else if (k === "ArrowUp") k = "↑";
+		else if (k === "ArrowDown") k = "↓";
 		else if (k === "x" || k === "X") k = "*";
 		else if (k === "/") k = "⁄";
 		else if (k === "r" || k === "R") k = "√";
-		if ("0123456789.+-*/=C()⁄√⌫≈人".indexOf(k) !== -1 && k !== "") {
+		if ("0123456789.+-*/=C()⁄√≈人←→↑↓".indexOf(k) !== -1 && k !== "") {
 			press(k);
 			ev.preventDefault();
 		}

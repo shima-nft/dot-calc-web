@@ -30,9 +30,10 @@
 			if (tk.t === "lp") {
 				pos++;
 				var inner = expr();
-				if (peek() !== null && peek().t === "rp") pos++;
+				var closed = false;
+				if (peek() !== null && peek().t === "rp") { pos++; closed = true; }
 				else if (!lenient) fail();
-				return { t: "group", x: inner };
+				return { t: "group", x: inner, closed: closed };
 			}
 			return emptyNode();
 		}

@@ -87,9 +87,10 @@
 
 	// かっこ: 中身の高さに合わせて伸びる。
 	// 幅=中身+8(左右とも 空き1+弧2+空き1)。中身の最終列と閉じ弧が重ならないよう左右対称に取る
-	function parenBox(inner) {
+	function parenBox(inner, closed) {
+		if (closed === undefined) closed = true;
 		var h = Math.max(inner.h, 7);
-		var w = inner.w + 8;
+		var w = inner.w + (closed ? 8 : 5);
 		return {
 			w: w, h: h, mid: inner.mid,
 			draw: function (ctx, x, y, color) {
@@ -97,9 +98,11 @@
 				ctx.fillRect(x + 1, y + 1, 1, h - 2);          // 左弧
 				ctx.fillRect(x + 2, y, 1, 1);
 				ctx.fillRect(x + 2, y + h - 1, 1, 1);
-				ctx.fillRect(x + w - 2, y + 1, 1, h - 2);      // 右弧
-				ctx.fillRect(x + w - 3, y, 1, 1);
-				ctx.fillRect(x + w - 3, y + h - 1, 1, 1);
+				if (closed) {
+					ctx.fillRect(x + w - 2, y + 1, 1, h - 2);      // 右弧
+					ctx.fillRect(x + w - 3, y, 1, 1);
+					ctx.fillRect(x + w - 3, y + h - 1, 1, 1);
+				}
 				inner.draw(ctx, x + 4, y + (inner.h < h ? Math.floor((h - inner.h) / 2) : 0), color);
 			}
 		};
@@ -123,7 +126,7 @@
 			case "empty": return placeholderBox();
 			case "caret": return caretBox();
 			case "caretAfter": return hbox([astBox(node.x), caretBox()]);
-			case "group": return parenBox(astBox(node.x));
+			case "group": return parenBox(astBox(node.x), node.closed !== false);
 			case "neg": return hbox([textBox("-"), astBox(node.x)]);
 			case "sqrt": return sqrtBox(astBox(node.x));
 			case "frac": return fracBox(astBox(node.l), astBox(node.r));

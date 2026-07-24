@@ -51,14 +51,14 @@ body {
 /* キー盤(行の高さは画面の高さに追従: 縦長スマホほどキーが大きくなる) */
 #keys {
 	display: grid;
-	grid-template-columns: repeat(5, 1fr);
-	grid-auto-rows: clamp(48px, 10.5vh, 92px);
+	grid-template-columns: repeat(4, 1fr);
+	grid-auto-rows: clamp(42px, 7.6vh, 72px);
 	gap: clamp(5px, 1vh, 9px);
 }
 
 /* アドレスバーの出入りに強い実表示高さ(対応ブラウザのみ) */
 @supports (height: 100dvh) {
-	#keys { grid-auto-rows: clamp(48px, 10.5dvh, 92px); }
+	#keys { grid-auto-rows: clamp(42px, 7.6dvh, 72px); }
 }
 
 button.key {
@@ -96,9 +96,19 @@ canvas.key-label {
 	pointer-events: none;
 }
 
-/* 配置: 5列×5行(並び順どおり)。0と=だけ横2マス */
-#key-0  { grid-column: span 2; }
-#key-eq { grid-column: span 2; }
+/* 機能ゾーン(上3行=←→↑↓ DEL C ( ) √ ⁄ ≈ 人)。標準電卓と区別するため少し沈めた色 */
+button.key.fn {
+	background: #7a9a0d;
+	box-shadow:
+		inset -3px -3px 0 0 #244a24,
+		inset 3px 3px 0 0 #9bbc0f;
+}
+
+/* DELなど複数文字ラベルは1文字枠に潰さず自然な横幅で */
+canvas.key-label.wide {
+	width: auto;
+	height: 22px;
+}
 
 /* ゲームパッド(ゲーム中だけJSがgrid表示に切り替える)。GB本体風: 十字キー左・A/B右 */
 #gamepad {

@@ -34,7 +34,9 @@
 			obstacles: [],  // {x, w, h}
 			spawnIn: 1.2,   // 次の障害物までの秒
 			dead: false,
-			blink: 0
+			blink: 0,
+			flash: 0,
+			shake: 0
 		};
 	}
 
@@ -55,6 +57,8 @@
 	function update(dt) {
 		if (st.dead) {
 			st.blink += dt;
+			if (st.flash > 0) st.flash -= dt;
+			if (st.shake > 0) st.shake -= dt;
 			return;
 		}
 		st.speed += 1.6 * dt;
@@ -86,6 +90,8 @@
 			if (ox1 >= RUNNER_X && ox0 <= RUNNER_X + 4 && ry1 >= oy0) {
 				st.dead = true;
 				st.blink = 0;
+				st.flash = 0.12;
+				st.shake = 0.25;
 				if (score() > hi) { hi = score(); saveHi(); }
 				if (beep) beep(220, 0.18);
 				return;
@@ -111,8 +117,12 @@
 
 	function draw() {
 		var F = global.DotFont;
-		ctx.fillStyle = GB[2];
+		ctx.fillStyle = st.flash > 0 ? GB[3] : GB[2];
 		ctx.fillRect(0, 0, W, H);
+		ctx.save();
+		if (st.shake > 0) {
+			ctx.translate(Math.floor(Math.random() * 3) - 1, Math.floor(Math.random() * 3) - 1);
+		}
 		ctx.fillStyle = GB[0];
 
 		// 地面(進行に合わせて流れる破線=スピード感)
@@ -155,6 +165,7 @@
 				F.drawText(ctx, "PUSH", Math.floor((W - F.textWidth(4)) / 2), 32, GB[0]);
 			}
 		}
+		ctx.restore();
 	}
 
 	// ループは setInterval で駆動する。requestAnimationFrame はウィンドウが最前面でないと
