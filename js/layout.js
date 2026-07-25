@@ -113,6 +113,7 @@
 		return {
 			w: 1, h: 7, mid: 3,
 			draw: function (ctx, x, y, color) {
+				if (global.DotCaretOn === false) return; // 点滅中の消灯フェーズ
 				ctx.fillStyle = color;
 				ctx.fillRect(x, y, 1, 7);
 			}

@@ -23,14 +23,14 @@
 			<button class="key fn" data-key="→"><canvas class="key-label" data-char="→"></canvas></button>
 			<button class="key fn" data-key="↑"><canvas class="key-label" data-char="↑"></canvas></button>
 			<button class="key fn" data-key="↓"><canvas class="key-label" data-char="↓"></canvas></button>
-			<button class="key fn" data-key="DEL"><canvas class="key-label wide" data-char="DEL"></canvas></button>
-			<button class="key fn" data-key="C"><canvas class="key-label" data-char="C"></canvas></button>
-			<button class="key fn" data-key="("><canvas class="key-label" data-char="("></canvas></button>
-			<button class="key fn" data-key=")"><canvas class="key-label" data-char=")"></canvas></button>
 			<button class="key fn" data-key="√"><canvas class="key-label" data-char="√"></canvas></button>
 			<button class="key fn" data-key="⁄"><canvas class="key-label" data-char="⁄"></canvas></button>
 			<button class="key fn" data-key="≈"><canvas class="key-label" data-char="≈"></canvas></button>
 			<button class="key fn" data-key="人"><canvas class="key-label" data-char="人"></canvas></button>
+			<button class="key fn" data-key="DEL"><canvas class="key-label wide" data-char="DEL"></canvas></button>
+			<button class="key fn" data-key="C"><canvas class="key-label" data-char="C"></canvas></button>
+			<button class="key fn" data-key="("><canvas class="key-label" data-char="("></canvas></button>
+			<button class="key fn" data-key=")"><canvas class="key-label" data-char=")"></canvas></button>
 			<button class="key" data-key="7"><canvas class="key-label" data-char="7"></canvas></button>
 			<button class="key" data-key="8"><canvas class="key-label" data-char="8"></canvas></button>
 			<button class="key" data-key="9"><canvas class="key-label" data-char="9"></canvas></button>
@@ -51,11 +51,14 @@
 		<!-- ゲーム中だけ表示されるGB風パッド(誤タップ防止の大ボタン) -->
 		<div id="gamepad">
 			<button class="key pad" id="pad-exit"   data-action="exit"><canvas class="pad-label" data-icon="exit"></canvas></button>
+			<button class="key pad" id="pad-status" data-action="status"><canvas class="pad-label" data-icon="status"></canvas></button>
+			<button class="key pad" id="pad-pause"  data-action="pause"><canvas class="pad-label" data-icon="pause"></canvas></button>
 			<button class="key pad" id="pad-left"   data-action="left"><canvas class="pad-label" data-icon="left"></canvas></button>
 			<button class="key pad" id="pad-right"  data-action="right"><canvas class="pad-label" data-icon="right"></canvas></button>
 			<button class="key pad ab" id="pad-guard"  data-action="guard"><canvas class="pad-label" data-icon="guard"></canvas></button>
 			<button class="key pad ab" id="pad-attack" data-action="attack"><canvas class="pad-label" data-icon="attack"></canvas></button>
 			<button class="key pad ab" id="pad-magic"  data-action="magic"><canvas class="pad-label" data-icon="magic"></canvas></button>
+			<button class="key pad" id="pad-jump"   data-action="jump"><canvas class="pad-label" data-icon="jump"></canvas></button>
 			<button class="key pad ab" id="pad-act"    data-action="act"><canvas class="pad-label" data-icon="act"></canvas></button>
 		</div>
 	</div>
@@ -67,6 +70,7 @@
 	<script src="js/game.js"></script>
 	<script src="js/flappy.js"></script>
 	<script src="js/duel.js"></script>
+	<script src="js/musou.js"></script>
 	<!-- PET は一旦メニューから外している(復活時はこの行と ui.js のメニュー項目を戻す)
 	<script src="js/pet.js"></script> -->
 	<script src="js/ui.js"></script>

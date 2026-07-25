@@ -200,20 +200,39 @@
 	function renderMenu() {
 		lctx.fillStyle = GB[2];
 		lctx.fillRect(0, 0, LCD_W, LCD_H);
-		// 1 RUN / 2 FLY / 3 DUEL。人キーで電卓へ戻る
+		// 1 RUN / 2 FLY / 3 DUEL / 4 MUSOU。人キーで電卓へ戻る
 		// (PET は一旦メニューから外している。js/pet.js は残置=復活可能)
-		drawSprite(lctx, DotSprites.RUN[0], 25, 6);
-		DotFont.drawText(lctx, "1 RUN", 37, 6, GB[0]);
-		drawSprite(lctx, DotSprites.FLY_DOWN, 25, 19);
-		DotFont.drawText(lctx, "2 FLY", 37, 19, GB[0]);
-		drawSprite(lctx, DotSprites.DUEL_IDLE, 25, 32);
-		DotFont.drawText(lctx, "3 DUEL", 37, 32, GB[0]);
+		// 一番長い行("4 MUSOU")に合わせて全体を画面の中央にそろえてある
+		var items = [
+			[DotSprites.RUN[0],    "1 RUN"],
+			[DotSprites.FLY_DOWN,  "2 FLY"],
+			[DotSprites.DUEL_IDLE, "3 DUEL"],
+			[DotSprites.MUSOU_FOE, "4 MUSOU"]
+		];
+		for (var mi = 0; mi < items.length; mi++) {
+			var my = 4 + mi * 10;
+			drawSprite(lctx, items[mi][0], 22, my);
+			DotFont.drawText(lctx, items[mi][1], 34, my, GB[0]);
+		}
+	}
+
+	// DUELの難易度選択(DUELを選んだ直後。1〜3で選ぶ / 人キーでメニューへ戻る)
+	function renderDuelLevel() {
+		lctx.fillStyle = GB[2];
+		lctx.fillRect(0, 0, LCD_W, LCD_H);
+		DotFont.drawText(lctx, "LEVEL", Math.floor((LCD_W - DotFont.textWidth(5)) / 2), 3, GB[0]);
+		var names = ["1 EASY", "2 NORMAL", "3 HARD"];
+		// 一番長い行に合わせて左端をそろえる(座標は必ず整数)
+		var x = Math.floor((LCD_W - DotFont.textWidth(8)) / 2);
+		for (var i = 0; i < names.length; i++) {
+			DotFont.drawText(lctx, names[i], x, 14 + i * 10, GB[0]);
+		}
 	}
 
 	// ---- ゲームパッド(ゲーム中は電卓キーを隠して大ボタンに切り替え=誤タップ防止) ----
 	var keysEl = document.getElementById("keys");
 	var padEl = document.getElementById("gamepad");
-	var PAD_ICONS = { left: "BTN_LEFT", right: "BTN_RIGHT", attack: "BTN_ATTACK", guard: "BTN_GUARD", act: "BTN_ACT", magic: "BTN_MAGIC" };
+	var PAD_ICONS = { left: "BTN_LEFT", right: "BTN_RIGHT", attack: "BTN_ATTACK", guard: "BTN_GUARD", act: "BTN_ACT", magic: "BTN_MAGIC", jump: "BTN_JUMP", pause: "BTN_PAUSE", status: "BTN_STATUS" };
 
 	function renderPadLabels() {
 		var canvases = padEl.querySelectorAll("canvas.pad-label");
@@ -247,7 +266,7 @@
 		keysEl.style.display = "";
 	}
 
-	function startGame(game) {
+	function startGame(game, level) {
 		mode = "game";
 		activeGame = game;
 		// 先にstart()で状態を初期化してからパッドを出す
@@ -255,6 +274,7 @@
 		// refreshPad: ゲーム側でボタンが増えたとき(例: 魔法を習得)に呼んでもらう
 		activeGame.start(lctx, LCD_W, LCD_H, {
 			beep: beep,
+			level: level,   // DUELの難易度(0=EASY / 1=NORMAL / 2=HARD)
 			refreshPad: function () { showPad(activeGame.pad || ["act"]); }
 		});
 		showPad(game.pad || ["act"]);
@@ -273,6 +293,7 @@
 
 	// ---- キー処理 ----
 	function press(key) {
+		caretOn = true; window.DotCaretOn = true; // 押した直後は必ず見える状態から
 		// プレイ中: 人キー=選択画面に戻る。他のすべてのキーはアクション
 		if (mode === "game") {
 			if (key === "人") {
@@ -299,7 +320,23 @@
 				startGame(DotFlappy);
 			} else if (key === "3") {
 				beep(990, 0.06);
-				startGame(DotDuel);
+				mode = "duellevel";      // DUELは先に難易度を選ぶ
+				renderDuelLevel();
+			} else if (key === "4") {
+				beep(990, 0.06);
+				startGame(DotMusou);
+			}
+			return;
+		}
+		// DUELの難易度選択
+		if (mode === "duellevel") {
+			if (key === "人") {
+				mode = "menu";
+				beep(660, 0.06);
+				renderMenu();
+			} else if (key === "1" || key === "2" || key === "3") {
+				beep(1100, 0.07);
+				startGame(DotDuel, parseInt(key, 10) - 1);
 			}
 			return;
 		}
@@ -482,6 +519,9 @@
 		if (k === "ArrowLeft") return "left";
 		if (k === "ArrowRight") return "right";
 		if (k === "ArrowDown") return "guard";
+		if (k === "ArrowUp") return "jump";
+		if (k === "p" || k === "P") return "pause";
+		if (k === "s" || k === "S") return "status";
 		// スペース・Enter・その他は主アクション(チャンバラなら斬り)
 		var main = (activeGame && activeGame.pad && activeGame.pad.indexOf("attack") !== -1) ? "attack" : "act";
 		return main;
@@ -497,8 +537,8 @@
 			ev.preventDefault();
 			return;
 		}
-		if (mode === "menu") {
-			if (k === "人" || k === "1" || k === "2" || k === "3") press(k);
+		if (mode === "menu" || mode === "duellevel") {
+			if (k === "人" || k === "1" || k === "2" || k === "3" || k === "4") press(k);
 			ev.preventDefault();
 			return;
 		}
@@ -536,6 +576,16 @@
 	render();
 
 	// テスト・デバッグ用の窓口
+	// カーソル点滅: 入力中だけ0.5秒ごとに明滅させ、今どこを指しているか分かるように
+	var caretOn = true;
+	window.DotCaretOn = true;
+	setInterval(function () {
+		if (mode !== "calc" || phase !== "input") return;
+		caretOn = !caretOn;
+		window.DotCaretOn = caretOn;
+		render();
+	}, 500);
+
 	window.DENTAKU = {
 		press: press,
 		getTokens: function () { return JSON.parse(JSON.stringify(tokens)); },
