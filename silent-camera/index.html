@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="しずかメラ">
+<meta name="theme-color" content="#000000">
+<title>しずかメラ</title>
+<style>
+:root{--ac:#ffd84a;--bg:#000;--ink:#fff;--dim:rgba(255,255,255,.55)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto}
+/* 上バー */
+#top{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;gap:8px;z-index:3}
+.pill{height:36px;padding:0 14px;border-radius:18px;background:rgba(255,255,255,.12);font-size:14px;display:flex;align-items:center;gap:6px}
+.pill.on{background:var(--ac);color:#000}
+#silent{font-size:12px;color:var(--ac);display:flex;align-items:center;gap:5px}
+#silent i{width:7px;height:7px;border-radius:50%;background:var(--ac)}
+/* ファインダー */
+#view{position:relative;overflow:hidden;background:#111}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+video.mirror{transform:scaleX(-1)}
+#grid{position:absolute;inset:0;pointer-events:none;display:none;background:
+ linear-gradient(90deg,transparent calc(33.33% - .5px),rgba(255,255,255,.35) calc(33.33% - .5px),rgba(255,255,255,.35) calc(33.33% + .5px),transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),rgba(255,255,255,.35) calc(66.66% - .5px),rgba(255,255,255,.35) calc(66.66% + .5px),transparent calc(66.66% + .5px)),
+ linear-gradient(0deg,transparent calc(33.33% - .5px),rgba(255,255,255,.35) calc(33.33% - .5px),rgba(255,255,255,.35) calc(33.33% + .5px),transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),rgba(255,255,255,.35) calc(66.66% - .5px),rgba(255,255,255,.35) calc(66.66% + .5px),transparent calc(66.66% + .5px))}
+#grid.on{display:block}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#flash.go{animation:fl .22s ease-out}
+@keyframes fl{0%{opacity:.7}100%{opacity:0}}
+#count{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:800;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6);pointer-events:none}
+#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;gap:14px;align-content:center}
+#msg p{color:var(--dim);max-width:300px}
+#msg button{background:var(--ac);color:#000;font-weight:700;height:50px;padding:0 28px;border-radius:25px;font-size:16px}
+#zoom{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:none;gap:6px;background:rgba(0,0,0,.45);padding:5px;border-radius:22px}
+#zoom.on{display:flex}
+#zoom button{width:40px;height:34px;border-radius:17px;font-size:13px;font-weight:700}
+#zoom button.on{background:rgba(255,255,255,.2);color:var(--ac)}
+/* 下バー */
+#bottom{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:18px 26px calc(env(safe-area-inset-bottom) + 18px);z-index:3}
+#thumb{width:52px;height:52px;border-radius:10px;background:#222 center/cover;border:2px solid rgba(255,255,255,.8);justify-self:start;position:relative}
+#thumb b{position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;border-radius:11px;background:var(--ac);color:#000;font-size:12px;display:grid;place-items:center;padding:0 5px}
+#shoot{width:78px;height:78px;border-radius:50%;border:4px solid #fff;display:grid;place-items:center}
+#shoot span{width:62px;height:62px;border-radius:50%;background:#fff;transition:transform .1s}
+#shoot:active span{transform:scale(.88)}
+#flip{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.12);justify-self:end;display:grid;place-items:center}
+#flip svg{width:26px;height:26px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <div id="silent"><i></i>無音</div>
+    <div style="display:flex;gap:8px">
+      <button class="pill" id="bGrid">グリッド</button>
+      <button class="pill" id="bTimer">タイマー 切</button>
+      <button class="pill" id="bTorch" hidden>ライト</button>
+    </div>
+  </div>
+
+  <div id="view">
+    <video id="v" playsinline muted autoplay></video>
+    <div id="grid"></div>
+    <div id="flash"></div>
+    <div id="count"></div>
+    <div id="zoom"></div>
+    <div id="msg">
+      <p>シャッター音なしで撮影します。<br>下のボタンを押して、カメラの使用を「許可」してください。</p>
+      <button id="bStart">カメラを起動</button>
+    </div>
+  </div>
+
+  <div id="bottom">
+    <button id="thumb" aria-label="撮った写真"></button>
+    <button id="shoot" aria-label="撮影"><span></span></button>
+    <button id="flip" aria-label="カメラ切替"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3l-2-3H9L7 7H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2"/><path d="M14.5 9.5v1.7h-1.7M9.5 16.5v-1.7h1.7"/></svg></button>
+  </div>
+</div>
+
+<!-- ギャラリー -->
+<style>
+#gal{position:fixed;inset:0;background:#0c0c0c;z-index:10;display:none;flex-direction:column}
+#gal.on{display:flex}
+#gTop{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px}
+#gTop h2{font-size:17px}
+#gList{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;align-content:start;padding-bottom:env(safe-area-inset-bottom)}
+#gList img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+#gEmpty{color:var(--dim);text-align:center;padding:60px 20px}
+#one{position:fixed;inset:0;background:#000;z-index:11;display:none;flex-direction:column}
+#one.on{display:flex}
+#one img{flex:1;min-height:0;width:100%;object-fit:contain}
+#oBar{display:flex;justify-content:space-around;padding:14px 10px calc(env(safe-area-inset-bottom) + 14px);gap:8px}
+#oBar button{flex:1;height:48px;border-radius:12px;background:rgba(255,255,255,.12);font-weight:600}
+#oBar .save{background:var(--ac);color:#000}
+#oBar .del{color:#ff6b6b}
+#hint{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 90px);background:rgba(30,30,30,.95);padding:14px 16px;border-radius:14px;z-index:12;display:none;font-size:14px}
+#hint.on{display:block}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%);background:rgba(0,0,0,.75);padding:8px 16px;border-radius:18px;font-size:14px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+<div id="gal">
+  <div id="gTop"><button class="pill" id="gClose">← 戻る</button><h2>撮った写真</h2><button class="pill" id="gAll">全部保存</button></div>
+  <div id="gList"></div>
+</div>
+<div id="one">
+  <img id="oImg" alt="">
+  <div id="oBar">
+    <button class="pill" id="oBack">戻る</button>
+    <button class="del" id="oDel">削除</button>
+    <button class="save" id="oSave">写真に保存</button>
+  </div>
+</div>
+<div id="hint"></div>
+<div id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const v=$('v');
+let stream=null,facing='environment',timer=0,torch=false,curId=null,photos=[];
+
+/* ---- 保存先（端末内 IndexedDB） ---- */
+let db=null;
+function openDB(){return new Promise(r=>{try{const q=indexedDB.open('shizukamera',1);q.onupgradeneeded=()=>q.result.createObjectStore('p',{keyPath:'id'});q.onsuccess=()=>{db=q.result;r()};q.onerror=()=>r()}catch(e){r()}})}
+function tx(mode){return db.transaction('p',mode).objectStore('p')}
+function dbAll(){return new Promise(r=>{if(!db)return r([]);const q=tx('readonly').getAll();q.onsuccess=()=>r(q.result.sort((a,b)=>b.id-a.id));q.onerror=()=>r([])})}
+function dbPut(o){if(db)tx('readwrite').put(o)}
+function dbDel(id){if(db)tx('readwrite').delete(id)}
+
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1600)}
+
+/* ---- カメラ ---- */
+async function start(){
+  if(!navigator.mediaDevices?.getUserMedia){showMsg('このブラウザではカメラが使えません。iPhoneならSafari、AndroidならChromeで開いてください（https のページが必要です）。',false);return}
+  stop();
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:3840},height:{ideal:2160}}});
+  }catch(e){
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:facing}})}
+    catch(e2){showMsg(e2.name==='NotAllowedError'?'カメラが許可されていません。設定 → Safari → カメラ を「許可」にしてから、もう一度押してください。':'カメラを起動できませんでした（'+e2.name+'）',true);return}
+  }
+  v.srcObject=stream;v.classList.toggle('mirror',facing==='user');
+  try{await v.play()}catch(e){}
+  $('msg').style.display='none';
+  setupCaps();
+}
+function stop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+function showMsg(t,btn){$('msg').style.display='grid';$('msg').querySelector('p').textContent=t;$('bStart').style.display=btn?'':'none'}
+
+function setupCaps(){
+  const tr=stream.getVideoTracks()[0];const c=tr.getCapabilities?tr.getCapabilities():{};
+  $('bTorch').hidden=!c.torch;torch=false;$('bTorch').classList.remove('on');
+  const z=$('zoom');z.innerHTML='';z.classList.remove('on');
+  if(c.zoom&&c.zoom.max>1){
+    const opts=[c.zoom.min,1,2,3,5].filter((x,i,a)=>x>=c.zoom.min&&x<=c.zoom.max&&a.indexOf(x)===i).sort((a,b)=>a-b);
+    const cur=(tr.getSettings().zoom)||1;
+    z.innerHTML=opts.map(o=>`<button data-z="${o}" class="${o===cur?'on':''}">${o<1?(+o.toFixed(1)):o}x</button>`).join('');
+    z.classList.add('on');
+  }
+}
+$('zoom').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||!stream)return;
+  try{await stream.getVideoTracks()[0].applyConstraints({advanced:[{zoom:+b.dataset.z}]});
+  [...$('zoom').children].forEach(x=>x.classList.toggle('on',x===b))}catch(err){toast('ズームできません')}
+});
+
+/* ---- 撮影（音を出さない：映像のコマを切り出すだけ） ---- */
+async function snap(){
+  if(!stream||!v.videoWidth){toast('カメラを起動してください');return}
+  if(timer){
+    const c=$('count');
+    for(let n=timer;n>0;n--){c.textContent=n;await new Promise(r=>setTimeout(r,1000))}
+    c.textContent='';
+  }
+  const w=v.videoWidth,h=v.videoHeight,cv=document.createElement('canvas');
+  cv.width=w;cv.height=h;const g=cv.getContext('2d');
+  if(facing==='user'){g.translate(w,0);g.scale(-1,1)}
+  g.drawImage(v,0,0,w,h);
+  const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
+  cv.toBlob(b=>{
+    if(!b)return;
+    const o={id:Date.now(),blob:b};photos.unshift(o);dbPut(o);updThumb();
+  },'image/jpeg',0.92);
+}
+
+function updThumb(){
+  const t=$('thumb');
+  if(t._u)URL.revokeObjectURL(t._u);
+  if(photos.length){t._u=URL.createObjectURL(photos[0].blob);t.style.backgroundImage=`url(${t._u})`;t.innerHTML=`<b>${photos.length}</b>`}
+  else{t.style.backgroundImage='';t.innerHTML=''}
+}
+
+/* ---- ギャラリー ---- */
+let urls=[];
+function openGal(){
+  urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
+  const L=$('gList');
+  if(!photos.length){L.innerHTML='<div id="gEmpty" style="grid-column:1/-1">まだ写真がありません</div>'}
+  else L.innerHTML=photos.map(p=>{const u=URL.createObjectURL(p.blob);urls.push(u);return `<img src="${u}" data-id="${p.id}" alt="">`}).join('');
+  $('gal').classList.add('on');
+}
+$('gList').addEventListener('click',e=>{const i=e.target.closest('img');if(!i)return;curId=+i.dataset.id;$('oImg').src=i.src;$('one').classList.add('on')});
+$('thumb').onclick=openGal;
+$('gClose').onclick=()=>$('gal').classList.remove('on');
+$('oBack').onclick=()=>$('one').classList.remove('on');
+$('oDel').onclick=()=>{
+  if($('oDel').dataset.c!=='1'){$('oDel').dataset.c='1';$('oDel').textContent='本当に削除？';setTimeout(()=>{$('oDel').dataset.c='';$('oDel').textContent='削除'},2500);return}
+  photos=photos.filter(p=>p.id!==curId);dbDel(curId);$('oDel').dataset.c='';$('oDel').textContent='削除';
+  $('one').classList.remove('on');updThumb();openGal();toast('削除しました');
+};
+
+function fname(p){const d=new Date(p.id),z=n=>String(n).padStart(2,'0');return `IMG_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.jpg`}
+async function save(list){
+  const files=list.map(p=>new File([p.blob],fname(p),{type:'image/jpeg'}));
+  if(navigator.canShare&&navigator.canShare({files})){
+    try{await navigator.share({files});return}catch(e){if(e.name==='AbortError')return}
+  }
+  // 共有が使えないときはダウンロード
+  files.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()});
+  hint('ダウンロードしました。iPhoneの場合は「ファイル」アプリ → ダウンロード から写真に保存できます。');
+}
+$('oSave').onclick=()=>{const p=photos.find(x=>x.id===curId);if(p){save([p]);hint('出てきたメニューで「画像を保存」を押すと、写真アプリに入ります。')}};
+$('gAll').onclick=()=>{if(photos.length){save(photos.slice(0,30));if(photos.length>30)toast('新しい30枚を保存します')}};
+function hint(t){const h=$('hint');h.textContent=t;h.classList.add('on');clearTimeout(h._t);h._t=setTimeout(()=>h.classList.remove('on'),4500)}
+
+/* ---- ボタン ---- */
+$('bStart').onclick=start;
+$('shoot').onclick=snap;
+$('flip').onclick=()=>{facing=facing==='environment'?'user':'environment';start()};
+$('bGrid').onclick=()=>{$('grid').classList.toggle('on');$('bGrid').classList.toggle('on')};
+$('bTimer').onclick=()=>{timer=timer===0?3:timer===3?10:0;$('bTimer').textContent='タイマー '+(timer?timer+'秒':'切');$('bTimer').classList.toggle('on',!!timer)};
+$('bTorch').onclick=async()=>{torch=!torch;try{await stream.getVideoTracks()[0].applyConstraints({advanced:[{torch}]});$('bTorch').classList.toggle('on',torch)}catch(e){torch=false}};
+// 音量ボタンでは撮れないので、画面のどこかをダブルタップでも撮影
+let lastTap=0;$('view').addEventListener('touchend',e=>{if(e.target.closest('#zoom,#msg'))return;const n=Date.now();if(n-lastTap<300){snap();lastTap=0}else lastTap=n});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if($('msg').style.display==='none')start()});
+
+openDB().then(dbAll).then(a=>{photos=a;updThumb()});
+// 前に許可済みなら自動で起動
+navigator.permissions?.query({name:'camera'}).then(s=>{if(s.state==='granted')start()}).catch(()=>{});
+}
+</script>
+</body>
+</html>
