@@ -22,7 +22,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #silent{font-size:12px;color:var(--ac);display:flex;align-items:center;gap:5px}
 #silent i{width:7px;height:7px;border-radius:50%;background:var(--ac)}
 /* ファインダー */
-#view{position:relative;overflow:hidden;background:#111}
+#view{position:relative;overflow:hidden;background:#111;touch-action:none}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 video.mirror{transform:scaleX(-1)}
 #grid{position:absolute;inset:0;pointer-events:none;display:none;background:
@@ -36,10 +36,9 @@ video.mirror{transform:scaleX(-1)}
 #msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;gap:14px;align-content:center}
 #msg p{color:var(--dim);max-width:300px}
 #msg button{background:var(--ac);color:#000;font-weight:700;height:50px;padding:0 28px;border-radius:25px;font-size:16px}
-#zoom{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:none;gap:6px;background:rgba(0,0,0,.45);padding:5px;border-radius:22px}
-#zoom.on{display:flex}
-#zoom button{width:40px;height:34px;border-radius:17px;font-size:13px;font-weight:700}
-#zoom button.on{background:rgba(255,255,255,.2);color:var(--ac)}
+#zoom{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);min-width:56px;height:36px;padding:0 12px;border-radius:18px;background:rgba(0,0,0,.5);color:#fff;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+#zoom.z{color:var(--ac)}
+#zhelp{position:absolute;left:50%;bottom:60px;transform:translateX(-50%);font-size:12px;color:rgba(255,255,255,.75);background:rgba(0,0,0,.4);padding:4px 10px;border-radius:10px;white-space:nowrap;transition:opacity .6s;pointer-events:none}
 /* 下バー */
 #bottom{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:18px 26px calc(env(safe-area-inset-bottom) + 18px);z-index:3}
 #thumb{width:52px;height:52px;border-radius:10px;background:#222 center/cover;border:2px solid rgba(255,255,255,.8);justify-self:start;position:relative}
@@ -68,10 +67,11 @@ video.mirror{transform:scaleX(-1)}
     <div id="grid"></div>
     <div id="flash"></div>
     <div id="count"></div>
-    <div id="zoom"></div>
+    <button id="zoom" hidden>1.0x</button>
+    <div id="zhelp" hidden>2本指でひろげるとズーム</div>
     <div id="msg">
-      <p>シャッター音なしで撮影します。<br>下のボタンを押して、カメラの使用を「許可」してください。</p>
-      <button id="bStart">カメラを起動</button>
+      <p>カメラを起動しています…</p>
+      <button id="bStart" style="display:none">カメラを起動</button>
     </div>
   </div>
 
@@ -144,7 +144,7 @@ async function start(){
     try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:facing}})}
     catch(e2){showMsg(e2.name==='NotAllowedError'?'カメラが許可されていません。設定 → Safari → カメラ を「許可」にしてから、もう一度押してください。':'カメラを起動できませんでした（'+e2.name+'）',true);return}
   }
-  v.srcObject=stream;v.classList.toggle('mirror',facing==='user');
+  v.srcObject=stream;
   try{await v.play()}catch(e){}
   $('msg').style.display='none';
   setupCaps();
@@ -152,22 +152,39 @@ async function start(){
 function stop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
 function showMsg(t,btn){$('msg').style.display='grid';$('msg').querySelector('p').textContent=t;$('bStart').style.display=btn?'':'none'}
 
+let hw=null,zf=1,zBusy=false,zWant=null;
+const DIG_MAX=5;
 function setupCaps(){
   const tr=stream.getVideoTracks()[0];const c=tr.getCapabilities?tr.getCapabilities():{};
   $('bTorch').hidden=!c.torch;torch=false;$('bTorch').classList.remove('on');
-  const z=$('zoom');z.innerHTML='';z.classList.remove('on');
-  if(c.zoom&&c.zoom.max>1){
-    const opts=[c.zoom.min,1,2,3,5].filter((x,i,a)=>x>=c.zoom.min&&x<=c.zoom.max&&a.indexOf(x)===i).sort((a,b)=>a-b);
-    const cur=(tr.getSettings().zoom)||1;
-    z.innerHTML=opts.map(o=>`<button data-z="${o}" class="${o===cur?'on':''}">${o<1?(+o.toFixed(1)):o}x</button>`).join('');
-    z.classList.add('on');
-  }
+  hw=(c.zoom&&c.zoom.max>1)?{min:Math.max(c.zoom.min,1),max:c.zoom.max}:null;
+  zf=1;setZoom(1);
+  $('zoom').hidden=false;
+  const zh=$('zhelp');zh.hidden=false;zh.style.opacity=1;setTimeout(()=>zh.style.opacity=0,2500);
 }
-$('zoom').addEventListener('click',async e=>{
-  const b=e.target.closest('button');if(!b||!stream)return;
-  try{await stream.getVideoTracks()[0].applyConstraints({advanced:[{zoom:+b.dataset.z}]});
-  [...$('zoom').children].forEach(x=>x.classList.toggle('on',x===b))}catch(err){toast('ズームできません')}
-});
+// 端末がズームに対応していればカメラ本体で、だめなら画像を拡大して切り出す
+function setZoom(z){
+  const max=hw?hw.max:DIG_MAX;
+  zf=Math.min(max,Math.max(1,z));
+  const m=facing==='user'?-1:1;
+  v.style.transform=hw?(m<0?'scaleX(-1)':''):`scale(${m*zf},${zf})`;
+  const b=$('zoom');b.textContent=zf.toFixed(1)+'x';b.classList.toggle('z',zf>1.05);
+  if(hw){zWant=zf;pushZoom()}
+}
+async function pushZoom(){
+  if(zBusy||zWant===null||!stream)return;
+  zBusy=true;const z=zWant;zWant=null;
+  try{await stream.getVideoTracks()[0].applyConstraints({advanced:[{zoom:z}]})}catch(e){hw=null;setZoom(z)}
+  zBusy=false;if(zWant!==null)pushZoom();
+}
+$('zoom').onclick=()=>setZoom(zf>1.05?1:2);
+// 2本指でつまむ・ひろげる
+let pinch=null,pinched=0;
+const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+$('view').addEventListener('touchstart',e=>{if(e.touches.length===2&&stream){pinch={d:dist(e.touches),z:zf};pinched=Date.now()}},{passive:true});
+$('view').addEventListener('touchmove',e=>{if(pinch&&e.touches.length===2){e.preventDefault();setZoom(pinch.z*dist(e.touches)/pinch.d);pinched=Date.now()}},{passive:false});
+$('view').addEventListener('touchend',e=>{if(e.touches.length<2)pinch=null});
+document.addEventListener('gesturestart',e=>e.preventDefault());
 
 /* ---- 撮影（音を出さない：映像のコマを切り出すだけ） ---- */
 async function snap(){
@@ -177,10 +194,11 @@ async function snap(){
     for(let n=timer;n>0;n--){c.textContent=n;await new Promise(r=>setTimeout(r,1000))}
     c.textContent='';
   }
-  const w=v.videoWidth,h=v.videoHeight,cv=document.createElement('canvas');
+  const W=v.videoWidth,H=v.videoHeight,d=hw?1:zf;
+  const w=Math.round(W/d),h=Math.round(H/d),cv=document.createElement('canvas');
   cv.width=w;cv.height=h;const g=cv.getContext('2d');
   if(facing==='user'){g.translate(w,0);g.scale(-1,1)}
-  g.drawImage(v,0,0,w,h);
+  g.drawImage(v,(W-w)/2,(H-h)/2,w,h,0,0,w,h);
   const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
   cv.toBlob(b=>{
     if(!b)return;
@@ -236,12 +254,13 @@ $('bGrid').onclick=()=>{$('grid').classList.toggle('on');$('bGrid').classList.to
 $('bTimer').onclick=()=>{timer=timer===0?3:timer===3?10:0;$('bTimer').textContent='タイマー '+(timer?timer+'秒':'切');$('bTimer').classList.toggle('on',!!timer)};
 $('bTorch').onclick=async()=>{torch=!torch;try{await stream.getVideoTracks()[0].applyConstraints({advanced:[{torch}]});$('bTorch').classList.toggle('on',torch)}catch(e){torch=false}};
 // 音量ボタンでは撮れないので、画面のどこかをダブルタップでも撮影
-let lastTap=0;$('view').addEventListener('touchend',e=>{if(e.target.closest('#zoom,#msg'))return;const n=Date.now();if(n-lastTap<300){snap();lastTap=0}else lastTap=n});
+let lastTap=0;$('view').addEventListener('touchend',e=>{if(e.target.closest('#zoom,#msg')||e.touches.length||Date.now()-pinched<400)return;const n=Date.now();if(n-lastTap<300){snap();lastTap=0}else lastTap=n});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if($('msg').style.display==='none')start()});
 
 openDB().then(dbAll).then(a=>{photos=a;updThumb()});
 // 前に許可済みなら自動で起動
-navigator.permissions?.query({name:'camera'}).then(s=>{if(s.state==='granted')start()}).catch(()=>{});
+// 開いたらすぐカメラを起動（初回だけ「許可」を聞かれます）
+start();
 }
 </script>
 </body>
