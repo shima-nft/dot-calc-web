@@ -27,6 +27,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .big{width:96px;height:96px;border-radius:50%;background:var(--g);color:#000;display:grid;place-content:center;justify-items:center;font-weight:700;font-size:15px;gap:2px;transition:transform .15s;box-shadow:0 0 28px rgba(0,224,0,.35)}
 .big:active{transform:scale(.94)}.big svg{width:30px;height:30px}
 /* 一覧 */
+#hmore{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 22px)}
 #home h1{font-size:34px;line-height:1.1;margin:0;padding:calc(env(safe-area-inset-top) + 22px) 22px 10px;font-weight:800;letter-spacing:.02em}
 #list{flex:1;overflow-y:auto;list-style:none;margin:0;padding:0 0 180px;-webkit-overflow-scrolling:touch}
 #list li{position:relative;overflow:hidden;height:92px;touch-action:pan-y;border-bottom:1px solid #141414}
@@ -97,10 +98,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 .main{background:var(--g);color:#000}.sub{border:2px solid rgba(255,255,255,.85)!important;color:#fff}
 #go svg{width:20px;height:20px}
 /* メニュー・お知らせ */
-#menu{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.6);display:flex;align-items:flex-end}
-#menu div{width:100%;max-width:560px;margin:0 auto;background:#141414;border-radius:22px 22px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 12px)}
-#menu button{display:block;width:100%;min-height:56px;font-size:18px;font-weight:600;border-bottom:1px solid var(--line)}
-#menu button:last-child{border:0}#del{color:var(--red)}
+#menu,.sheetmenu{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.6);display:flex;align-items:flex-end}
+#menu div,.sheetmenu div{width:100%;max-width:560px;margin:0 auto;background:#141414;border-radius:22px 22px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 12px)}
+#menu button,.sheetmenu button{display:block;width:100%;min-height:56px;font-size:18px;font-weight:600;border-bottom:1px solid var(--line)}
+#menu button:last-child,.sheetmenu button:last-child{border:0}#del{color:var(--red)}
 #toast{touch-action:none;-webkit-user-select:none;user-select:none;position:fixed;z-index:6;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 12px);max-width:460px;margin:0 auto;background:#fff;color:#000;border-radius:16px;padding:12px 18px;font-size:16px;display:flex;align-items:center;gap:14px}
 #toast span{flex:1}#toast button{min-height:44px;font-weight:700;text-decoration:underline;flex:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -110,6 +111,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 
 <main id="home" class="screen">
   <h1>こだま</h1>
+  <button id="hmore" class="ic" aria-label="録音の保存と読み込み"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>
   <p id="empty" hidden>覚えたいひとことを<br>つかまえよう。<span>パソコンやテレビでYouTubeを流し、iPhoneを20〜30cmまで近づけて、下の「録音」を押してください。</span></p>
   <ul id="list"></ul>
   <button id="rec" class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>録音</button>
@@ -151,6 +153,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 </main>
 
 <div id="menu" hidden role="dialog" aria-modal="true" aria-label="このフレーズ"><div><button id="exp">音声ファイルに書き出す</button><button id="del">削除する</button><button id="close">閉じる</button></div></div>
+<div id="hmenu" class="sheetmenu" hidden role="dialog" aria-modal="true" aria-label="録音の保存と読み込み"><div><button id="bk">すべての録音をファイルに保存</button><button id="rs">ファイルから読み込む</button><button id="hclose">閉じる</button></div></div>
+<input id="rsfile" type="file" hidden>
 <div id="toast" hidden role="status"><span></span><button hidden>元に戻す</button></div>
 
 <script>
@@ -428,7 +432,8 @@ function onAsr({data:d}){
   if(d.load!==undefined){capNote=`字幕の準備　${Math.floor(d.load*100)}%`;return caption()}
   if(d.work){capNote='聞き取っています…';return caption()}
   const p=job;job=null;capNote='';LS.set('busy',null);
-  if(d.error){console.warn('caption:',d.error);queue=[];LS.set('cap',null);asr?.terminate();asr=null;toast(navigator.onLine===false?'通信がないため、字幕を準備できませんでした':'字幕を作れませんでした。通信を確かめて「英語字幕をつける」をもう一度押してください')}
+  if(d.error&&navigator.onLine===false){queue=[];asr?.terminate();asr=null}
+  else if(d.error){console.warn('caption:',d.error);queue=[];LS.set('cap',null);asr?.terminate();asr=null;toast('字幕を作れませんでした。通信を確かめて「英語字幕をつける」をもう一度押してください')}
   else{p.words=d.words.filter(w=>!/[\[\]()♪*]/.test(w[0])&&w[1]!=null);if(items.includes(p))save(p);if(!$('home').hidden&&!opened)render()}
   caption();if(queue.length)nextCap();else freeT=setTimeout(()=>{if(!job){asr?.terminate();asr=null}},60000);
 }
@@ -569,16 +574,35 @@ cv.onpointerup=drop;cv.onpointercancel=drop;
 /* メニュー */
 const closeMenu=()=>{$('menu').hidden=true;$('more').focus({preventScroll:true})};
 $('more').onclick=()=>{if(playing)halt();$('menu').hidden=false;$('exp').focus({preventScroll:true})};$('close').onclick=closeMenu;$('menu').onclick=e=>{if(e.target===$('menu'))closeMenu()};
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('menu').hidden)closeMenu()});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('menu').hidden)closeMenu();if(!$('hmenu').hidden)hclose()}});
 $('exp').onclick=async()=>{const p=cur,b=wav([to16(cut(p,p.start,p.end))]),n=(title(p).replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,40)||'phrase')+'.wav',f=new File([b],n,{type:'audio/wav'});closeMenu();
   if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')toast('書き出せませんでした。もう一度お試しください')}}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9999)}};
+/* すべての録音を1つのファイルに。形：KODAMA1 + 見出しの長さ + 見出し(JSON) + 音 */
+async function shareFile(b,n){const f=new File([b],n,{type:b.type});
+  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return true}catch(e){if(e.name!=='AbortError')toast('保存できませんでした。もう一度お試しください');return false}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9999);return true}
+const hclose=()=>{$('hmenu').hidden=true};
+$('hmore').onclick=()=>{opened?.();$('bk').disabled=!items.length;$('bk').style.opacity=items.length?'':.4;$('hmenu').hidden=false};
+$('hclose').onclick=hclose;$('hmenu').onclick=e=>{if(e.target===$('hmenu'))hclose()};
+$('bk').onclick=async()=>{hclose();if(!items.length)return;
+  const meta=items.map(p=>{const{pcm,env,...o}=p;return{...o,n:pcm.length}}),head=new TextEncoder().encode(JSON.stringify(meta)),len=new Uint32Array([head.length]);
+  const d=new Date(),n=`kodama-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.kodama`;
+  if(await shareFile(new Blob([new TextEncoder().encode('KODAMA1'),len,head,...items.map(p=>p.pcm)],{type:'application/octet-stream'}),n))LS.set('saved',Date.now())};
+$('rs').onclick=()=>{hclose();$('rsfile').value='';$('rsfile').click()};
+$('rsfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{const buf=await f.arrayBuffer(),sig=new TextDecoder().decode(buf.slice(0,7));if(sig!=='KODAMA1')throw 0;
+    const hl=new Uint32Array(buf.slice(7,11))[0],meta=JSON.parse(new TextDecoder().decode(buf.slice(11,11+hl)));let o=11+hl,add=0;
+    for(const m of meta){const bytes=m.n*2,pcm=new Int16Array(buf.slice(o,o+bytes));o+=bytes;if(items.some(p=>p.id===m.id))continue;const{n,...p}=m;p.pcm=pcm;items.push(p);save(p);add++}
+    items.sort((a,b)=>b.created-a.created);render();toast(add?`${add}件の録音を読み込みました`:'新しい録音はありませんでした（もう入っています）')}
+  catch{toast('こだまで保存したファイル（.kodama）を選んでください')}};
 $('del').onclick=()=>{clearTimeout(saveT);$('menu').hidden=true;remove(cur)};
 
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(R)stopRec(true);if(T&&(T.phase==='listen'||T.phase==='ready'))endTry()}else kick()});
 addEventListener('resize',()=>{if(!$('home').hidden)render();kick()});
 new ResizeObserver(()=>kick()).observe($('stage'));
 (async()=>{try{db=await openDB();items=(await tx('readonly',s=>s.getAll())).sort((a,b)=>b.created-a.created);for(const p of items){if(p.cap==='fade')p.cap='turn';if(p.first||p.last){delete p.first;delete p.last;save(p)}}}catch{toast('この開き方では録音を残せません。プライベートブラウズを終えて開き直してください')}
+  try{navigator.serviceWorker?.register('sw.js').catch(()=>{})}catch{}
   if(LS.get('busy')){LS.set('busy',null);LS.set('cap',null)}render()})();
 }
 </script>
