@@ -92,17 +92,12 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none}
 .step small{display:block;font-size:13px;font-weight:500;color:var(--soft)}
 .seg{display:flex;background:var(--fill);border-radius:12px;padding:3px}
 .seg button{min-height:44px;padding:0 13px;border-radius:10px;font-size:15px;font-weight:600}
-#capmode button{padding:0 9px}.seg [aria-checked=true]{background:var(--knob);box-shadow:0 1px 3px rgba(42,26,64,.25)}
+.seg [aria-checked=true]{background:var(--knob);box-shadow:0 1px 3px rgba(42,26,64,.25)}
 #speedv{font-size:22px;font-weight:700;width:3.6em;text-align:right;flex:none}
 input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:44px;background:transparent}
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(var(--accent),var(--accent)) 0/var(--p,50%) 100% no-repeat var(--line)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-12px;border-radius:50%;background:var(--sun);border:3px solid var(--sheet);box-shadow:0 1px 5px rgba(42,26,64,.4)}
-.sw{width:54px;height:32px;border-radius:16px;background:var(--line);position:relative;flex:none;transition:background .2s}
-.sw::before{content:"";position:absolute;inset:-7px}
-.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
-.sw[aria-checked=true]{background:var(--accent)}.sw[aria-checked=true]::after{transform:translateX(22px)}
 .row em{font-style:normal;font-size:14px;color:var(--soft);display:block;font-weight:400;line-height:1.35}
-.off{opacity:.45}
 .acts{flex:none;display:flex;gap:10px;margin:8px auto calc(env(safe-area-inset-bottom) + 14px);width:calc(100% - 40px);max-width:520px}
 .acts button{flex:1;height:60px;border-radius:30px;font-weight:700;font-size:18px;transition:transform .15s}
 .acts button:active{transform:scale(.97)}
@@ -168,10 +163,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;heigh
       <div class="step"><button data-e="end" data-d="-0.1" aria-label="終わりを0.1秒早く">−</button><div class="num"><small>終わり</small><span id="ev"></span></div><button data-e="end" data-d="0.1" aria-label="終わりを0.1秒遅く">＋</button></div>
     </div>
     <div class="row"><span>速さ</span><input id="speed" type="range" min="0.5" max="1" step="0.05" aria-label="速さ"><span id="speedv" class="num"></span></div>
-    <div class="row" id="ramprow"><span>だんだん速く<em id="rampnote"></em></span><button id="ramp" class="sw" role="switch" aria-label="だんだん速く"></button></div>
     <div class="row"><span>間隔<em id="gapnote" class="num"></em></span><div style="display:flex;gap:8px"><div class="seg" id="gapmode" role="radiogroup" aria-label="間隔の決め方"><button role="radio" data-v="mul" aria-label="フレーズの長さの倍率">倍</button><button role="radio" data-v="sec" aria-label="秒数">秒</button></div><div class="step" style="width:150px"><button id="gm" aria-label="間隔を短く">−</button><div id="gapv" class="num"></div><button id="gp" aria-label="間隔を長く">＋</button></div></div></div>
     <div class="row"><span>回数</span><div class="seg num" id="count" role="radiogroup" aria-label="回数"><button role="radio" data-v="3">3回</button><button role="radio" data-v="5">5回</button><button role="radio" data-v="10">10回</button><button role="radio" data-v="0">ずっと</button></div></div>
-    <div class="row"><span>字幕</span><div class="seg" id="capmode" role="radiogroup" aria-label="字幕の出し方"><button role="radio" data-v="turn">番だけ</button><button role="radio" data-v="on">ずっと</button><button role="radio" data-v="fade">だんだん消す</button><button role="radio" data-v="off">なし</button></div></div>
+    <div class="row"><span>字幕</span><div class="seg" id="capmode" role="radiogroup" aria-label="字幕の出し方"><button role="radio" data-v="turn">番だけ</button><button role="radio" data-v="on">ずっと</button><button role="radio" data-v="off">なし</button></div></div>
   </div>
   <div class="acts" id="acts"><button id="go" class="main"></button><button id="say" class="sub">言ってみる</button></div>
   <div id="tryp" hidden>
@@ -299,8 +293,8 @@ async function stopRec(keep){
   const f=await resample(r.chunks,r.n,r.rate);
   let pk=0;for(const v of f)pk=Math.max(pk,Math.abs(v));const g=Math.min(12,.9/pk);
   const pcm=to16(f.map(v=>v*g)),d=new Date(),dur=pcm.length/SR;
-  const p={id:Date.now(),name:'',created:Date.now(),pcm,start:0,end:dur,speed:.75,ramp:false,cap:'turn',words:null,gapMode:'mul',gapMul:1.5,gapSec:3,count:5};
-  const last=items[0];if(last)for(const k of['speed','ramp','gapMode','gapMul','gapSec','count','cap'])p[k]=last[k];
+  const p={id:Date.now(),name:'',created:Date.now(),pcm,start:0,end:dur,speed:.75,cap:'turn',words:null,gapMode:'mul',gapMul:1.5,gapSec:3,count:5};
+  const last=items[0];if(last)for(const k of['speed','gapMode','gapMul','gapSec','count','cap'])p[k]=last[k];
   p.env=envelope(pcm);trim(p);items.unshift(p);save(p);navigator.storage?.persist?.().catch(()=>{});
   openPlay(p,true);
 }
@@ -375,12 +369,11 @@ function draw(){
 const audio=new Audio();audio.preload='auto';audio.setAttribute('playsinline','');
 let playing=false,mode='',segs=[],loops=0,lastT=0,url='',lock=null;
 const gapOf=(p,d)=>p.gapMode==='mul'?d*p.gapMul:p.gapSec;
-const speedAt=(p,i,n)=>p.ramp&&p.speed<1?p.speed+(1-p.speed)*Math.min(2,Math.floor(i*3/n))/2:p.speed;
 function load(parts){audio.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(wav(parts));audio.src=url}
 function build(p){
-  const n=p.count||(p.ramp&&p.speed<1?9:1),raw=cut(p,p.start,p.end),made=new Map(),parts=[];segs=[];let t=0;
-  for(let i=0;i<n;i++){const s=speedAt(p,i,n);if(!made.has(s))made.set(s,to16(stretch(raw,s)));const a=made.get(s),d=a.length/SR,gl=Math.round(gapOf(p,d)*SR),last=p.count&&i===n-1,sil=new Int16Array(last?Math.round(.25*SR):gl);
-    parts.push(a,sil);segs.push({t0:t,d,g:last?0:gl/SR,s});t+=d+sil.length/SR}
+  const n=p.count||1,raw=cut(p,p.start,p.end),a=to16(stretch(raw,p.speed)),d=a.length/SR,gl=Math.round(gapOf(p,d)*SR),parts=[];segs=[];let t=0;
+  for(let i=0;i<n;i++){const last=p.count&&i===n-1,sil=new Int16Array(last?Math.round(.25*SR):gl);
+    parts.push(a,sil);segs.push({t0:t,d,g:last?0:gl/SR,s:p.speed});t+=d+sil.length/SR}
   load(parts);audio.loop=!p.count;loops=0;lastT=0;
 }
 function where(){
@@ -444,8 +437,7 @@ function onAsr({data:d}){
   else{p.words=d.words.filter(w=>!/[\[\]()♪*]/.test(w[0])&&w[1]!=null);if(items.includes(p))save(p);if(!$('home').hidden&&!opened)render()}
   caption();if(queue.length)nextCap();else freeT=setTimeout(()=>{if(!job){asr?.terminate();asr=null}},60000);
 }
-function capOn(p,pos){const m=p.cap||'turn';if(peek||m==='on')return true;if(m==='off')return false;if(T)return T.phase!=='model';if(m==='turn')return!!(pos&&pos.gap);
-  if(!pos)return false;const st=Math.floor(pos.round*3/(p.count||9));return st<1||st<2&&pos.gap}
+function capOn(p,pos){const m=p.cap||'turn';if(peek||m==='on')return true;if(m==='off')return false;if(T)return T.phase!=='model';return!!(pos&&pos.gap)}
 function caption(pos){
   const p=cur,el=$('cap');if(!p)return;if(pos===undefined)pos=where();
   const off=(p.cap||'turn')==='off',busy=job===p;$('capget').hidden=!!(p.words||busy||off||playing||T||auto());
@@ -523,8 +515,6 @@ function labels(){
   const p=cur,d=(p.end-p.start)/p.speed;
   $('sv').textContent=p.start.toFixed(1)+'秒';$('ev').textContent=p.end.toFixed(1)+'秒';
   $('speed').value=p.speed;$('speed').style.setProperty('--p',(p.speed-.5)*200+'%');$('speed').setAttribute('aria-valuetext',p.speed.toFixed(2)+'倍');$('speedv').textContent=p.speed.toFixed(2)+'倍';
-  const can=p.speed<1;$('ramp').setAttribute('aria-checked',p.ramp&&can);$('ramp').disabled=!can;$('ramprow').classList.toggle('off',!can);
-  $('rampnote').textContent=can?`${p.speed.toFixed(2)} から 1.00倍へ、3段階で`:'速さを1.00倍より遅くすると使えます';
   for(const b of $('gapmode').children)b.setAttribute('aria-checked',b.dataset.v===p.gapMode);
   for(const b of $('count').children)b.setAttribute('aria-checked',+b.dataset.v===p.count);
   $('gapv').textContent=p.gapMode==='mul'?`${p.gapMul.toFixed(1)}倍`:`${p.gapSec.toFixed(1)}秒`;
@@ -565,7 +555,6 @@ $('back').onclick=()=>T?endTry():goHome();$('go').onclick=()=>playing?halt():sta
 $('zoom').onclick=()=>{whole=!whole;focusView()};
 $('name').oninput=e=>{cur.name=e.target.value;saveSoon()};$('name').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)e.target.blur()};
 $('speed').oninput=e=>{cur.speed=+(+e.target.value).toFixed(2);changed()};
-$('ramp').onclick=()=>{cur.ramp=!cur.ramp;changed()};
 $('gapmode').onclick=e=>{const v=e.target.dataset.v;if(v){cur.gapMode=v;changed()}};
 $('count').onclick=e=>{const v=e.target.dataset.v;if(v){cur.count=+v;changed()}};
 const gapStep=d=>{const p=cur;if(p.gapMode==='mul')p.gapMul=clamp(p.gapMul+d,.5,3);else p.gapSec=clamp(p.gapSec+d,0,15);changed()};
@@ -595,7 +584,7 @@ $('del').onclick=()=>{clearTimeout(saveT);$('menu').hidden=true;remove(cur)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(R)stopRec(true);if(T&&(T.phase==='listen'||T.phase==='ready'))endTry()}else kick()});
 addEventListener('resize',()=>{if(!$('home').hidden)render();kick()});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{readColors();if(!$('home').hidden)render();kick()});
-(async()=>{try{db=await openDB();items=(await tx('readonly',s=>s.getAll())).sort((a,b)=>b.created-a.created)}catch{toast('この開き方では録音を残せません。プライベートブラウズを終えて開き直してください')}
+(async()=>{try{db=await openDB();items=(await tx('readonly',s=>s.getAll())).sort((a,b)=>b.created-a.created);for(const p of items)if(p.cap==='fade')p.cap='turn'}catch{toast('この開き方では録音を残せません。プライベートブラウズを終えて開き直してください')}
   if(LS.get('busy')){LS.set('busy',null);LS.set('cap',null)}render()})();
 }
 </script>
