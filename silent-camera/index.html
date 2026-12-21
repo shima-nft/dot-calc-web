@@ -10,36 +10,29 @@
 <meta name="theme-color" content="#000000">
 <title>しずかメラ</title>
 <style>
-:root{--ac:#ffd84a;--bg:#000;--ink:#fff;--dim:rgba(255,255,255,.55)}
-*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+:root{--ac:#ffd84a;--bg:#000;--ink:#fff;--dim:rgba(255,255,255,.55);--red:#ff6b6b}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:disabled{opacity:.35}
+[hidden]{display:none!important}
 #app{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto}
-/* 上バー */
-#top{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;gap:8px;z-index:3}
+#top{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;min-height:52px;z-index:3}
 .pill{height:36px;padding:0 14px;border-radius:18px;background:rgba(255,255,255,.12);font-size:14px;display:flex;align-items:center;gap:6px}
 .pill.on{background:var(--ac);color:#000}
 #silent{font-size:12px;color:var(--ac);display:flex;align-items:center;gap:5px}
 #silent i{width:7px;height:7px;border-radius:50%;background:var(--ac)}
-/* ファインダー */
 #view{position:relative;overflow:hidden;background:#111;touch-action:none}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-video.mirror{transform:scaleX(-1)}
-#grid{position:absolute;inset:0;pointer-events:none;display:none;background:
- linear-gradient(90deg,transparent calc(33.33% - .5px),rgba(255,255,255,.35) calc(33.33% - .5px),rgba(255,255,255,.35) calc(33.33% + .5px),transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),rgba(255,255,255,.35) calc(66.66% - .5px),rgba(255,255,255,.35) calc(66.66% + .5px),transparent calc(66.66% + .5px)),
- linear-gradient(0deg,transparent calc(33.33% - .5px),rgba(255,255,255,.35) calc(33.33% - .5px),rgba(255,255,255,.35) calc(33.33% + .5px),transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),rgba(255,255,255,.35) calc(66.66% - .5px),rgba(255,255,255,.35) calc(66.66% + .5px),transparent calc(66.66% + .5px))}
-#grid.on{display:block}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 #flash.go{animation:fl .22s ease-out}
 @keyframes fl{0%{opacity:.7}100%{opacity:0}}
-#count{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:800;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6);pointer-events:none}
 #msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;gap:14px;align-content:center}
 #msg p{color:var(--dim);max-width:300px}
 #msg button{background:var(--ac);color:#000;font-weight:700;height:50px;padding:0 28px;border-radius:25px;font-size:16px}
 #zoom{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);min-width:56px;height:36px;padding:0 12px;border-radius:18px;background:rgba(0,0,0,.5);color:#fff;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
 #zoom.z{color:var(--ac)}
 #zhelp{position:absolute;left:50%;bottom:60px;transform:translateX(-50%);font-size:12px;color:rgba(255,255,255,.75);background:rgba(0,0,0,.4);padding:4px 10px;border-radius:10px;white-space:nowrap;transition:opacity .6s;pointer-events:none}
-/* 下バー */
 #bottom{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:18px 26px calc(env(safe-area-inset-bottom) + 18px);z-index:3}
 #thumb{width:52px;height:52px;border-radius:10px;background:#222 center/cover;border:2px solid rgba(255,255,255,.8);justify-self:start;position:relative}
 #thumb b{position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;border-radius:11px;background:var(--ac);color:#000;font-size:12px;display:grid;place-items:center;padding:0 5px}
@@ -55,18 +48,12 @@ video.mirror{transform:scaleX(-1)}
 <div id="app">
   <div id="top">
     <div id="silent"><i></i>無音</div>
-    <div style="display:flex;gap:8px">
-      <button class="pill" id="bGrid">グリッド</button>
-      <button class="pill" id="bTimer">タイマー 切</button>
-      <button class="pill" id="bTorch" hidden>ライト</button>
-    </div>
+    <button class="pill" id="bTorch" hidden>ライト</button>
   </div>
 
   <div id="view">
     <video id="v" playsinline muted autoplay></video>
-    <div id="grid"></div>
     <div id="flash"></div>
-    <div id="count"></div>
     <button id="zoom" hidden>1.0x</button>
     <div id="zhelp" hidden>2本指でひろげるとズーム</div>
     <div id="msg">
@@ -86,35 +73,73 @@ video.mirror{transform:scaleX(-1)}
 <style>
 #gal{position:fixed;inset:0;background:#0c0c0c;z-index:10;display:none;flex-direction:column}
 #gal.on{display:flex}
-#gTop{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px}
-#gTop h2{font-size:17px}
-#gList{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;align-content:start;padding-bottom:env(safe-area-inset-bottom)}
-#gList img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
-#gEmpty{color:var(--dim);text-align:center;padding:60px 20px}
+#gTop{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;gap:8px}
+#gTop h2{font-size:16px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gTop .pill{padding:0 12px;white-space:nowrap;flex:none}
+#gTop .r{justify-self:end}
+#gList{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;align-content:start;padding-bottom:12px}
+.cell{position:relative;aspect-ratio:1;overflow:hidden;background:#222}
+.cell img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.cell .sv{position:absolute;left:5px;bottom:5px;font-size:10px;font-weight:700;background:rgba(0,0,0,.6);color:#9be29b;padding:2px 6px;border-radius:8px}
+.cell .ck{position:absolute;right:6px;bottom:6px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.25);display:none;place-items:center;font-size:14px;font-weight:800;color:#000}
+#gal.sel .cell .ck{display:grid}
+.cell.on .ck{background:var(--ac);border-color:var(--ac)}
+.cell.on img{opacity:.6}
+#gEmpty{grid-column:1/-1;color:var(--dim);text-align:center;padding:60px 20px}
+#gBar{display:none;gap:10px;padding:12px 14px calc(env(safe-area-inset-bottom) + 12px);background:#161616}
+#gal.sel #gBar{display:flex}
+#gBar button{flex:1;height:50px;border-radius:12px;font-weight:700;font-size:15px}
+#gSave{background:var(--ac);color:#000}
+#gDel{background:rgba(255,107,107,.15);color:var(--red)}
 #one{position:fixed;inset:0;background:#000;z-index:11;display:none;flex-direction:column}
 #one.on{display:flex}
-#one img{flex:1;min-height:0;width:100%;object-fit:contain}
-#oBar{display:flex;justify-content:space-around;padding:14px 10px calc(env(safe-area-inset-bottom) + 14px);gap:8px}
-#oBar button{flex:1;height:48px;border-radius:12px;background:rgba(255,255,255,.12);font-weight:600}
+#oImg{flex:1;min-height:0;width:100%;object-fit:contain}
+#oInfo{text-align:center;font-size:13px;color:#9be29b;height:20px}
+#oBar{display:flex;padding:10px 10px calc(env(safe-area-inset-bottom) + 14px);gap:8px}
+#oBar button{flex:1;height:50px;border-radius:12px;background:rgba(255,255,255,.12);font-weight:600}
 #oBar .save{background:var(--ac);color:#000}
-#oBar .del{color:#ff6b6b}
+#oBar .del{color:var(--red)}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:30;display:none;place-items:center;padding:24px}
+#dlg.on{display:grid}
+#dlg div{background:#1f1f1f;border-radius:16px;padding:22px 18px 16px;width:100%;max-width:320px;text-align:center}
+#dlg p{margin-bottom:6px;font-size:16px;font-weight:700}
+#dlg small{display:block;color:var(--dim);margin-bottom:16px}
+#dlg nav{display:flex;gap:10px}
+#dlg button{flex:1;height:48px;border-radius:12px;background:rgba(255,255,255,.12);font-weight:700}
+#dlg .del{background:var(--red);color:#000}
 #hint{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 90px);background:rgba(30,30,30,.95);padding:14px 16px;border-radius:14px;z-index:12;display:none;font-size:14px}
 #hint.on{display:block}
-#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%);background:rgba(0,0,0,.75);padding:8px 16px;border-radius:18px;font-size:14px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%);background:rgba(0,0,0,.8);padding:8px 16px;border-radius:18px;font-size:14px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 #toast.on{opacity:1}
 </style>
 <div id="gal">
-  <div id="gTop"><button class="pill" id="gClose">← 戻る</button><h2>撮った写真</h2><button class="pill" id="gAll">全部保存</button></div>
+  <div id="gTop">
+    <button class="pill" id="gClose">戻る</button>
+    <h2 id="gTitle">撮った写真</h2>
+    <div class="r" style="display:flex;gap:6px">
+      <button class="pill" id="gAll" hidden>すべて</button>
+      <button class="pill" id="gSel">選択</button>
+    </div>
+  </div>
   <div id="gList"></div>
+  <div id="gBar">
+    <button id="gDel" disabled>削除</button>
+    <button id="gSave" disabled>写真に保存</button>
+  </div>
 </div>
 <div id="one">
   <img id="oImg" alt="">
+  <div id="oInfo"></div>
   <div id="oBar">
-    <button class="pill" id="oBack">戻る</button>
+    <button id="oBack">戻る</button>
     <button class="del" id="oDel">削除</button>
     <button class="save" id="oSave">写真に保存</button>
   </div>
 </div>
+<div id="dlg"><div>
+  <p id="dTitle"></p><small>削除すると元に戻せません</small>
+  <nav><button id="dNo">やめる</button><button class="del" id="dYes">削除する</button></nav>
+</div></div>
 <div id="hint"></div>
 <div id="toast"></div>
 
@@ -122,27 +147,28 @@ video.mirror{transform:scaleX(-1)}
 {
 const $=id=>document.getElementById(id);
 const v=$('v');
-let stream=null,facing='environment',timer=0,torch=false,curId=null,photos=[];
+let stream=null,facing='environment',torch=false,curId=null,photos=[];
 
-/* ---- 保存先（端末内 IndexedDB） ---- */
+/* ---- 端末内の保存（IndexedDB） ---- */
 let db=null;
 function openDB(){return new Promise(r=>{try{const q=indexedDB.open('shizukamera',1);q.onupgradeneeded=()=>q.result.createObjectStore('p',{keyPath:'id'});q.onsuccess=()=>{db=q.result;r()};q.onerror=()=>r()}catch(e){r()}})}
-function tx(mode){return db.transaction('p',mode).objectStore('p')}
-function dbAll(){return new Promise(r=>{if(!db)return r([]);const q=tx('readonly').getAll();q.onsuccess=()=>r(q.result.sort((a,b)=>b.id-a.id));q.onerror=()=>r([])})}
-function dbPut(o){if(db)tx('readwrite').put(o)}
-function dbDel(id){if(db)tx('readwrite').delete(id)}
+function st(mode){return db.transaction('p',mode).objectStore('p')}
+function dbAll(){return new Promise(r=>{if(!db)return r([]);const q=st('readonly').getAll();q.onsuccess=()=>r(q.result.sort((a,b)=>b.id-a.id));q.onerror=()=>r([])})}
+function dbPut(o){try{if(db)st('readwrite').put(o)}catch(e){}}
+function dbDel(id){try{if(db)st('readwrite').delete(id)}catch(e){}}
 
-function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1600)}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
+function hint(t){const h=$('hint');h.textContent=t;h.classList.add('on');clearTimeout(h._t);h._t=setTimeout(()=>h.classList.remove('on'),5000)}
 
 /* ---- カメラ ---- */
 async function start(){
-  if(!navigator.mediaDevices?.getUserMedia){showMsg('このブラウザではカメラが使えません。iPhoneならSafari、AndroidならChromeで開いてください（https のページが必要です）。',false);return}
+  if(!navigator.mediaDevices?.getUserMedia){showMsg('このブラウザではカメラが使えません。iPhoneならSafariで開いてください。',false);return}
   stop();
   try{
     stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:3840},height:{ideal:2160}}});
   }catch(e){
     try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:facing}})}
-    catch(e2){showMsg(e2.name==='NotAllowedError'?'カメラが許可されていません。設定 → Safari → カメラ を「許可」にしてから、もう一度押してください。':'カメラを起動できませんでした（'+e2.name+'）',true);return}
+    catch(e2){showMsg(e2.name==='NotAllowedError'?'カメラが許可されていません。下のボタンを押して「許可」を選んでください。':'カメラを起動できませんでした（'+e2.name+'）',true);return}
   }
   v.srcObject=stream;
   try{await v.play()}catch(e){}
@@ -150,19 +176,21 @@ async function start(){
   setupCaps();
 }
 function stop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+function alive(){return stream&&stream.getVideoTracks().some(t=>t.readyState==='live')}
 function showMsg(t,btn){$('msg').style.display='grid';$('msg').querySelector('p').textContent=t;$('bStart').style.display=btn?'':'none'}
 
+/* ---- ズーム ---- */
 let hw=null,zf=1,zBusy=false,zWant=null;
 const DIG_MAX=5;
 function setupCaps(){
   const tr=stream.getVideoTracks()[0];const c=tr.getCapabilities?tr.getCapabilities():{};
   $('bTorch').hidden=!c.torch;torch=false;$('bTorch').classList.remove('on');
   hw=(c.zoom&&c.zoom.max>1)?{min:Math.max(c.zoom.min,1),max:c.zoom.max}:null;
-  zf=1;setZoom(1);
+  setZoom(1);
   $('zoom').hidden=false;
   const zh=$('zhelp');zh.hidden=false;zh.style.opacity=1;setTimeout(()=>zh.style.opacity=0,2500);
 }
-// 端末がズームに対応していればカメラ本体で、だめなら画像を拡大して切り出す
+// 端末が対応していればカメラ本体でズーム、だめなら映像を拡大して切り出す
 function setZoom(z){
   const max=hw?hw.max:DIG_MAX;
   zf=Math.min(max,Math.max(1,z));
@@ -178,7 +206,6 @@ async function pushZoom(){
   zBusy=false;if(zWant!==null)pushZoom();
 }
 $('zoom').onclick=()=>setZoom(zf>1.05?1:2);
-// 2本指でつまむ・ひろげる
 let pinch=null,pinched=0;
 const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
 $('view').addEventListener('touchstart',e=>{if(e.touches.length===2&&stream){pinch={d:dist(e.touches),z:zf};pinched=Date.now()}},{passive:true});
@@ -186,14 +213,9 @@ $('view').addEventListener('touchmove',e=>{if(pinch&&e.touches.length===2){e.pre
 $('view').addEventListener('touchend',e=>{if(e.touches.length<2)pinch=null});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 
-/* ---- 撮影（音を出さない：映像のコマを切り出すだけ） ---- */
-async function snap(){
-  if(!stream||!v.videoWidth){toast('カメラを起動してください');return}
-  if(timer){
-    const c=$('count');
-    for(let n=timer;n>0;n--){c.textContent=n;await new Promise(r=>setTimeout(r,1000))}
-    c.textContent='';
-  }
+/* ---- 撮影（映像のコマを切り出すだけなので音は出ない） ---- */
+function snap(){
+  if(!alive()||!v.videoWidth){toast('カメラを起動してください');return}
   const W=v.videoWidth,H=v.videoHeight,d=hw?1:zf;
   const w=Math.round(W/d),h=Math.round(H/d),cv=document.createElement('canvas');
   cv.width=w;cv.height=h;const g=cv.getContext('2d');
@@ -202,10 +224,9 @@ async function snap(){
   const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
   cv.toBlob(b=>{
     if(!b)return;
-    const o={id:Date.now(),blob:b};photos.unshift(o);dbPut(o);updThumb();
+    const o={id:Date.now(),blob:b,saved:false};photos.unshift(o);dbPut(o);updThumb();
   },'image/jpeg',0.92);
 }
-
 function updThumb(){
   const t=$('thumb');
   if(t._u)URL.revokeObjectURL(t._u);
@@ -213,53 +234,100 @@ function updThumb(){
   else{t.style.backgroundImage='';t.innerHTML=''}
 }
 
+/* ---- 写真アプリへ保存 ---- */
+function fname(p){const d=new Date(p.id),z=n=>String(n).padStart(2,'0');return `IMG_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}_${p.id%1000}.jpg`}
+async function save(list){
+  if(!list.length)return false;
+  const files=list.map(p=>new File([p.blob],fname(p),{type:'image/jpeg'}));
+  let ok=false;
+  if(navigator.canShare&&navigator.canShare({files})){
+    try{await navigator.share({files});ok=true}
+    catch(e){if(e.name==='AbortError')return false}
+  }
+  if(!ok){
+    files.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()});
+    hint('ダウンロードしました。iPhoneの場合は「ファイル」アプリ → ダウンロード から写真に保存できます。');
+    ok=true;
+  }
+  list.forEach(p=>{p.saved=true;dbPut(p)});
+  return true;
+}
+
 /* ---- ギャラリー ---- */
-let urls=[];
-function openGal(){
+let urls=[],selMode=false,sel=new Set();
+function renderGal(){
   urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
   const L=$('gList');
-  if(!photos.length){L.innerHTML='<div id="gEmpty" style="grid-column:1/-1">まだ写真がありません</div>'}
-  else L.innerHTML=photos.map(p=>{const u=URL.createObjectURL(p.blob);urls.push(u);return `<img src="${u}" data-id="${p.id}" alt="">`}).join('');
-  $('gal').classList.add('on');
+  if(!photos.length){L.innerHTML='<div id="gEmpty">まだ写真がありません</div>'}
+  else L.innerHTML=photos.map(p=>{const u=URL.createObjectURL(p.blob);urls.push(u);
+    return `<div class="cell${sel.has(p.id)?' on':''}" data-id="${p.id}"><img src="${u}" alt="">${p.saved?'<span class="sv">保存済み</span>':''}<span class="ck">${sel.has(p.id)?'✓':''}</span></div>`}).join('');
+  updSel();
 }
-$('gList').addEventListener('click',e=>{const i=e.target.closest('img');if(!i)return;curId=+i.dataset.id;$('oImg').src=i.src;$('one').classList.add('on')});
+function updSel(){
+  const n=sel.size;
+  $('gal').classList.toggle('sel',selMode);
+  $('gSel').textContent=selMode?'キャンセル':'選択';
+  $('gAll').hidden=!selMode||!photos.length;
+  $('gAll').textContent=n===photos.length&&n?'解除':'すべて';
+  $('gTitle').textContent=selMode?(n?n+'枚を選択':'写真を選んでください'):'撮った写真';
+  $('gSave').disabled=$('gDel').disabled=!n;
+  $('gSave').textContent=n?`写真に保存（${n}枚）`:'写真に保存';
+  $('gDel').textContent=n?`削除（${n}）`:'削除';
+  $('gSel').disabled=!photos.length&&!selMode;
+}
+function setSel(on){selMode=on;sel.clear();renderGal()}
+function openGal(){selMode=false;sel.clear();renderGal();$('gal').classList.add('on')}
 $('thumb').onclick=openGal;
-$('gClose').onclick=()=>$('gal').classList.remove('on');
-$('oBack').onclick=()=>$('one').classList.remove('on');
-$('oDel').onclick=()=>{
-  if($('oDel').dataset.c!=='1'){$('oDel').dataset.c='1';$('oDel').textContent='本当に削除？';setTimeout(()=>{$('oDel').dataset.c='';$('oDel').textContent='削除'},2500);return}
-  photos=photos.filter(p=>p.id!==curId);dbDel(curId);$('oDel').dataset.c='';$('oDel').textContent='削除';
-  $('one').classList.remove('on');updThumb();openGal();toast('削除しました');
+$('gClose').onclick=()=>{$('gal').classList.remove('on');setSel(false)};
+$('gSel').onclick=()=>setSel(!selMode);
+$('gAll').onclick=()=>{if(sel.size===photos.length)sel.clear();else photos.forEach(p=>sel.add(p.id));renderGal()};
+$('gList').addEventListener('click',e=>{
+  const c=e.target.closest('.cell');if(!c)return;const id=+c.dataset.id;
+  if(selMode){
+    if(sel.has(id))sel.delete(id);else sel.add(id);
+    c.classList.toggle('on',sel.has(id));c.querySelector('.ck').textContent=sel.has(id)?'✓':'';updSel();
+  }else openOne(id,c.querySelector('img').src);
+});
+$('gSave').onclick=async()=>{
+  const list=photos.filter(p=>sel.has(p.id));
+  if(list.length>20)toast('枚数が多いと少し時間がかかります');
+  if(await save(list)){toast(list.length+'枚を保存しました');setSel(false)}
 };
+$('gDel').onclick=()=>ask(sel.size+'枚を削除しますか？',()=>{
+  photos=photos.filter(p=>{if(sel.has(p.id)){dbDel(p.id);return false}return true});
+  const n=sel.size;setSel(false);updThumb();toast(n+'枚を削除しました');
+});
 
-function fname(p){const d=new Date(p.id),z=n=>String(n).padStart(2,'0');return `IMG_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.jpg`}
-async function save(list){
-  const files=list.map(p=>new File([p.blob],fname(p),{type:'image/jpeg'}));
-  if(navigator.canShare&&navigator.canShare({files})){
-    try{await navigator.share({files});return}catch(e){if(e.name==='AbortError')return}
-  }
-  // 共有が使えないときはダウンロード
-  files.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()});
-  hint('ダウンロードしました。iPhoneの場合は「ファイル」アプリ → ダウンロード から写真に保存できます。');
-}
-$('oSave').onclick=()=>{const p=photos.find(x=>x.id===curId);if(p){save([p]);hint('出てきたメニューで「画像を保存」を押すと、写真アプリに入ります。')}};
-$('gAll').onclick=()=>{if(photos.length){save(photos.slice(0,30));if(photos.length>30)toast('新しい30枚を保存します')}};
-function hint(t){const h=$('hint');h.textContent=t;h.classList.add('on');clearTimeout(h._t);h._t=setTimeout(()=>h.classList.remove('on'),4500)}
+/* ---- 1枚表示 ---- */
+function openOne(id,src){curId=id;$('oImg').src=src;showInfo();$('one').classList.add('on')}
+function showInfo(){const p=photos.find(x=>x.id===curId);$('oInfo').textContent=p&&p.saved?'✓ 写真アプリに保存済み':''}
+$('oBack').onclick=()=>$('one').classList.remove('on');
+$('oSave').onclick=async()=>{const p=photos.find(x=>x.id===curId);if(p&&await save([p])){showInfo();renderGal();toast('保存しました')}};
+$('oDel').onclick=()=>ask('この写真を削除しますか？',()=>{
+  photos=photos.filter(p=>p.id!==curId);dbDel(curId);
+  $('one').classList.remove('on');updThumb();renderGal();toast('削除しました');
+});
+
+/* ---- 確認ダイアログ ---- */
+let onYes=null;
+function ask(t,fn){$('dTitle').textContent=t;onYes=fn;$('dlg').classList.add('on')}
+$('dNo').onclick=()=>{$('dlg').classList.remove('on');onYes=null};
+$('dYes').onclick=()=>{$('dlg').classList.remove('on');const f=onYes;onYes=null;if(f)f()};
 
 /* ---- ボタン ---- */
 $('bStart').onclick=start;
 $('shoot').onclick=snap;
 $('flip').onclick=()=>{facing=facing==='environment'?'user':'environment';start()};
-$('bGrid').onclick=()=>{$('grid').classList.toggle('on');$('bGrid').classList.toggle('on')};
-$('bTimer').onclick=()=>{timer=timer===0?3:timer===3?10:0;$('bTimer').textContent='タイマー '+(timer?timer+'秒':'切');$('bTimer').classList.toggle('on',!!timer)};
 $('bTorch').onclick=async()=>{torch=!torch;try{await stream.getVideoTracks()[0].applyConstraints({advanced:[{torch}]});$('bTorch').classList.toggle('on',torch)}catch(e){torch=false}};
-// 音量ボタンでは撮れないので、画面のどこかをダブルタップでも撮影
 let lastTap=0;$('view').addEventListener('touchend',e=>{if(e.target.closest('#zoom,#msg')||e.touches.length||Date.now()-pinched<400)return;const n=Date.now();if(n-lastTap<300){snap();lastTap=0}else lastTap=n});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if($('msg').style.display==='none')start()});
+// 画面に戻ったとき：カメラが生きていればそのまま使う（付け直すと許可をまた聞かれるため）
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)return;
+  if(alive()){v.play().catch(()=>{})}
+  else if($('bStart').style.display==='none')start();
+});
 
 openDB().then(dbAll).then(a=>{photos=a;updThumb()});
-// 前に許可済みなら自動で起動
-// 開いたらすぐカメラを起動（初回だけ「許可」を聞かれます）
 start();
 }
 </script>
