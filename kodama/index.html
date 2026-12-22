@@ -45,6 +45,20 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #rec{position:absolute;left:50%;margin-left:-48px;bottom:calc(env(safe-area-inset-bottom) + 34px)}
 #home::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom) + 170px);background:linear-gradient(transparent,#000 55%);pointer-events:none}
 #rec{z-index:1}
+#vid{position:absolute;z-index:1;left:50%;margin-left:80px;bottom:calc(env(safe-area-inset-bottom) + 50px);width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:#000;display:grid;place-content:center;justify-items:center;font-size:12px;font-weight:700}
+#vid:active{opacity:.5}#vid svg{width:24px;height:24px}
+/* 動画から取り込む */
+#vmenu ol{margin:6px 0 8px;padding:0;list-style:none;counter-reset:n}
+#vmenu h2{margin:10px 0 4px;font-size:20px}
+#vmenu li{counter-increment:n;position:relative;padding:8px 0 8px 40px;font-size:16px;line-height:1.5}
+#vmenu li::before{content:counter(n);position:absolute;left:0;top:7px;width:27px;height:27px;border-radius:50%;background:var(--fill);border:1px solid var(--g);color:var(--g);font-weight:700;font-size:15px;display:grid;place-items:center}
+#vmenu small{display:block;font-size:14px;color:var(--soft)}
+#vmenu .main{border:0;border-radius:30px;min-height:58px;font-weight:700;margin:6px 0}
+#ptext{padding:calc(env(safe-area-inset-top) + 56px) 22px 0;text-align:center}
+#ptext h2{margin:0;font-size:24px}#ptext p{margin:8px auto 0;font-size:16px;color:var(--soft);max-width:20em}
+#pwave{flex:1 1 200px;min-height:160px;width:100%;margin:24px 0 0;touch-action:none}
+#ptime{text-align:center;font-size:17px;font-weight:700;margin:12px 0}
+#busy{position:fixed;inset:0;z-index:7;background:rgba(0,0,0,.8);display:grid;place-content:center;font-weight:700;font-size:20px;text-align:center}
 /* 録音 */
 #live{position:absolute;left:0;right:0;top:34%;height:36%;width:100%}
 #rtext{position:relative;padding:calc(env(safe-area-inset-top) + 56px) 22px 0;text-align:center}
@@ -117,6 +131,15 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
   <p id="empty" hidden>覚えたいひとことを<br>つかまえよう。<span>パソコンやテレビでYouTubeを流し、iPhoneを20〜30cmまで近づけて、下の「録音」を押してください。</span></p>
   <ul id="list"></ul>
   <button id="rec" class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>録音</button>
+  <button id="vid" aria-label="動画から取り込む"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg>動画</button>
+</main>
+
+<main id="pick" class="screen" hidden>
+  <button id="pback" class="ic" style="position:absolute;left:8px;top:calc(env(safe-area-inset-top) + 4px)" aria-label="やめる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l-8 8 8 8"/></svg></button>
+  <div id="ptext"><h2>どこを使う？</h2><p>緑のところを使います。指で左右に動かしてください</p></div>
+  <canvas id="pwave" role="img" aria-label="動画全体の音の波形。左右になぞると使う場所が動きます"></canvas>
+  <div id="ptime" class="num"></div>
+  <div class="acts"><button id="plisten" class="sub">聞いてみる</button><button id="puse" class="main">ここを使う</button></div>
 </main>
 
 <main id="recording" class="screen" hidden>
@@ -157,6 +180,14 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 
 <div id="menu" hidden role="dialog" aria-modal="true" aria-label="このフレーズ"><div><button id="exp">音声ファイルに書き出す</button><button id="del">削除する</button><button id="close">閉じる</button></div></div>
 <div id="hmenu" class="sheetmenu" hidden role="dialog" aria-modal="true" aria-label="録音の保存と読み込み"><div><button id="bk">すべての録音をファイルに保存</button><button id="rs">ファイルから読み込む</button><button id="hclose">閉じる</button></div></div>
+<div id="vmenu" class="sheetmenu" hidden role="dialog" aria-modal="true" aria-label="動画から取り込む"><div><h2>YouTubeの音を取り込む</h2><ol>
+<li>画面の右上のはしから下へスワイプし、◉（画面収録）を押す<small>長押しすると、マイクのオフを確かめられます</small></li>
+<li>YouTubeで、覚えたいフレーズを流す</li>
+<li>画面の上の赤い印を押して、収録を止める</li>
+<li>ここへ戻って、その動画を選ぶ</li></ol>
+<button id="vgo" class="main">動画を選ぶ</button><button id="vclose">閉じる</button></div></div>
+<div id="busy" role="status" hidden>音を取り出しています…</div>
+<input id="vfile" type="file" accept="video/*,audio/*" hidden>
 <input id="rsfile" type="file" hidden>
 <div id="toast" hidden role="status"><span></span><button hidden>元に戻す</button></div>
 
@@ -185,7 +216,7 @@ function toast(msg,undo){const t=$('toast'),b=t.lastElementChild;t.firstElementC
   t.onpointerup=()=>{if(y0===null)return;y0=null;if(dy<-18){clearTimeout(toastT);t.style.cssText='transition:transform .18s,opacity .18s;transform:translateY(-140px);opacity:0;pointer-events:none';toastT=setTimeout(()=>t.hidden=true,190)}else t.style.cssText='transition:transform .18s'};
   t.onpointercancel=()=>{y0=null;t.style.cssText=''};
 }
-const show=id=>{for(const s of['home','recording','play'])$(s).hidden=s!==id};
+const show=id=>{for(const s of['home','recording','play','pick'])$(s).hidden=s!==id};
 
 /* ---------- 音の処理 ---------- */
 function envelope(pcm){ // 10ミリ秒ごとの音量 0〜1
@@ -271,7 +302,9 @@ async function stopRec(keep){
   await r.mic.close();
   if(!keep)return goHome();
   if(r.n/r.rate<.5||r.peak<.002){goHome();return toast(r.peak<.002&&r.n?'音が入っていませんでした。音を大きくするか、iPhoneを近づけてください':'短すぎました。もう少し長く録ってください')}
-  const f=await resample(r.chunks,r.n,r.rate);
+  addPhrase(await resample(r.chunks,r.n,r.rate));
+}
+function addPhrase(f){
   let pk=0;for(const v of f)pk=Math.max(pk,Math.abs(v));const g=Math.min(12,.9/pk);
   const pcm=to16(f.map(v=>v*g)),d=new Date(),dur=pcm.length/SR;
   const p={id:Date.now(),name:'',created:Date.now(),pcm,start:0,end:dur,speed:.75,cap:'turn',words:null,gapMul:1.5};
@@ -581,10 +614,87 @@ function pan(){if(!drag)return;const w=cv.clientWidth,d=cur.pcm.length/SR,sp=(vi
 const drop=()=>{if(peek){peek=false;caption(where())}if(!drag)return;const k=drag;drag=null;saveSoon();focusView();preview(k)};
 cv.onpointerup=drop;cv.onpointercancel=drop;
 
+/* ---------- 動画（画面収録）から音だけを取り込む ---------- */
+// 動画の目次(moov)を読み、AACの音だけを集めて ADTS にする。大きな動画でも全部は読みこまない
+async function mp4Audio(file){
+  const rd=async(o,n)=>new DataView(await file.slice(o,o+n).arrayBuffer()),str=(v,o)=>String.fromCharCode(v.getUint8(o),v.getUint8(o+1),v.getUint8(o+2),v.getUint8(o+3));
+  let moov=null;
+  for(let o=0;o+8<=file.size;){const h=await rd(o,16);let n=h.getUint32(0),hd=8;const k=str(h,4);if(n===1){n=h.getUint32(8)*2**32+h.getUint32(12);hd=16}else if(n===0)n=file.size-o;if(n<hd)break;if(k==='moov'){moov=await rd(o+hd,n-hd);break}o+=n}
+  if(!moov)return[];
+  const kids=(a,b)=>{const r=[];while(a+8<=b){const n=moov.getUint32(a);if(n<8||a+n>b)break;r.push({k:str(moov,a+4),a:a+8,b:a+n});a+=n}return r};
+  const get=(b,...ks)=>{for(const k of ks){b=b&&kids(b.a,b.b).find(x=>x.k===k)}return b},u=o=>moov.getUint32(o),out=[];
+  for(const tr of kids(0,moov.byteLength).filter(x=>x.k==='trak')){
+    const h=get(tr,'mdia','hdlr'),st=get(tr,'mdia','minf','stbl');if(!h||!st||str(moov,h.a+8)!=='soun')continue;
+    const sd=get(st,'stsd'),sz=get(st,'stsz'),sc=get(st,'stsc'),co=get(st,'stco'),c8=get(st,'co64');if(!sd||!sz||!sc||!(co||c8))continue;
+    let e=sd.a;while(e+4<sd.b&&str(moov,e)!=='esds')e++;if(e+4>=sd.b)continue;
+    e+=8;let asc=-1;const len=()=>{let n=0,c;do{c=moov.getUint8(e++);n=n<<7|c&127}while(c&128);return n};
+    if(moov.getUint8(e++)===3){len();const f=moov.getUint8(e+2);e+=3;if(f&128)e+=2;if(f&64)e+=1+moov.getUint8(e);if(f&32)e+=2;if(moov.getUint8(e++)===4){len();e+=13;if(moov.getUint8(e++)===5){len();asc=moov.getUint16(e)}}}
+    if(asc<0)continue;
+    const fi=asc>>7&15,ch=asc>>3&15;if(fi>12||ch<1||ch>7)continue;
+    const fixed=u(sz.a+4),N=u(sz.a+8),size=i=>fixed||u(sz.a+12+i*4),C=u((co||c8).a+4),off=i=>co?u(co.a+8+i*4):u(c8.a+8+i*8)*2**32+u(c8.a+12+i*8),S=u(sc.a+4),parts=[];
+    let i=0,q=0;
+    for(let c=0;c<C&&i<N;c++){
+      while(q+1<S&&u(sc.a+8+(q+1)*12)<=c+1)q++;
+      const m=Math.min(N-i,u(sc.a+12+q*12));let o=off(c);
+      for(let j=0;j<m;j++,i++){const n=size(i),l=n+7;parts.push(new Uint8Array([255,241,1<<6|fi<<2|ch>>2,(ch&3)<<6|l>>11,l>>3&255,(l&7)<<5|31,252]),file.slice(o,o+n));o+=n}
+    }
+    if(parts.length)out.push(new Blob(parts));
+  }
+  return out;
+}
+const decode=async b=>{const a=await new OfflineAudioContext(1,1,SR).decodeAudioData(await b.arrayBuffer()),n=a.length,f=new Float32Array(n);for(let c=0;c<a.numberOfChannels;c++){const d=a.getChannelData(c);for(let i=0;i<n;i++)f[i]+=d[i]/a.numberOfChannels}return f};
+const peakOf=f=>{let m=0;for(const v of f)m=Math.max(m,Math.abs(v));return m};
+async function fromVideo(file){
+  let best=null,top=-1;const take=f=>{const m=peakOf(f);if(m>top){top=m;best=f}};
+  try{for(const b of await mp4Audio(file))try{take(await decode(b))}catch(e){console.warn(e)}}catch(e){console.warn(e)}
+  if(!best&&file.size<300e6)try{take(await decode(file))}catch(e){console.warn(e)}
+  return{f:best,top};
+}
+let P=null;
+const closeV=()=>{$('vmenu').hidden=true};
+$('vid').onclick=()=>{opened?.();$('vmenu').hidden=false};$('vclose').onclick=closeV;$('vmenu').onclick=e=>{if(e.target===$('vmenu'))closeV()};
+$('vgo').onclick=()=>{$('vfile').value='';$('vfile').click()};
+$('vfile').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;closeV();$('busy').hidden=false;
+  try{
+    await new Promise(r=>setTimeout(r,50));const{f,top}=await fromVideo(file);
+    if(!f)return toast('この動画からは音を取り出せませんでした。画面収録の動画を選んでください');
+    if(top<.002)return toast('動画に音が入っていませんでした。YouTubeの音量を上げて、もう一度収録してください');
+    if(f.length/SR<.5)return toast('動画が短すぎました。もう少し長く収録してください');
+    if(f.length/SR>600)return toast('動画が長すぎます。10分までの動画を選んでください');
+    const p={pcm:f,start:0,end:f.length/SR,env:envelope(f.map(v=>v*32768))};trim(p); // 前後の無音は外す
+    const m=Math.min(2,(MAX-(p.end-p.start))/2); // 前後は少し余らせ、あとで範囲を広げられるようにする
+    if(m>=0)return addPhrase(f.slice(Math.max(0,Math.floor((p.start-m)*SR)),Math.ceil((p.end+m)*SR)));
+    P={f,env:p.env,d:f.length/SR,at:Math.max(0,p.end-MAX)};show('pick');drawPick(); // 長いときは最後の30秒を最初の提案に
+  }catch(x){console.warn(x);toast('取り込めませんでした。もう一度お試しください')}finally{$('busy').hidden=true}
+};
+const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+function drawPick(){
+  if(!P||$('pick').hidden)return;const[g,w,h]=fit($('pwave')),ys=new Float32Array(w+1),x0=P.at/P.d*w,x1=(P.at+MAX)/P.d*w;
+  grid(g,0,w,0,h,6);for(let x=0;x<=w;x++)ys[x]=h/2-at(P.env,x/w*P.d,P.d/w)*wave(x*.9)*h*.42;
+  g.fillStyle='rgba(0,224,0,.12)';g.fillRect(x0,0,x1-x0,h);
+  stroke(g,ys,0,x0,GRN,.3,1.5,0);stroke(g,ys,x1,w,GRN,.3,1.5,0);stroke(g,ys,x0,x1,GRN,1,2,8);
+  g.strokeStyle=GRN;g.lineWidth=2;g.strokeRect(x0+1,1,x1-x0-2,h-2);
+  if(P.on){const x=(P.from+audio.currentTime)/P.d*w;g.fillStyle='#fff';g.fillRect(x-1,0,2,h);requestAnimationFrame(drawPick)}
+  $('ptime').textContent=`${mmss(P.at)} 〜 ${mmss(P.at+MAX)}（全体 ${mmss(P.d)}）`;
+}
+const pstop=()=>{if(P)P.on=false;if(mode==='pick'){mode='';audio.pause()}$('plisten').textContent='聞いてみる'};
+{const c=$('pwave');let x=null,a=0,mv=false;
+  c.onpointerdown=e=>{pstop();mv=false;x=e.offsetX;a=P.at;const t=x/c.clientWidth*P.d;if(t<a||t>a+MAX){a=P.at=clamp(t-MAX/2,0,P.d-MAX)}c.setPointerCapture(e.pointerId);drawPick()};
+  c.onpointermove=e=>{if(x===null)return;P.at=clamp(a+(e.offsetX-x)/c.clientWidth*P.d,0,P.d-MAX);drawPick()};
+  c.onpointerup=c.onpointercancel=()=>{x=null}}
+$('plisten').onclick=()=>{if(P.on){pstop();return drawPick()}
+  const s=P.f.subarray(Math.floor(P.at*SR),Math.floor((P.at+MAX)*SR)),k=Math.min(12,.9/peakOf(s));session('playback');mode='pick';P.on=true;P.from=P.at;load([to16(s.map(v=>v*k))]);audio.loop=false;$('plisten').textContent='止める';
+  audio.play().catch(e=>{if(e.name!=='AbortError'){pstop();toast('再生できませんでした。もう一度押してください')}});drawPick()};
+audio.addEventListener('ended',()=>{if(mode==='pick'){pstop();drawPick()}});
+audio.addEventListener('pause',()=>{if(mode==='pick'&&P?.on)setTimeout(()=>{if(audio.paused&&mode==='pick'){pstop();drawPick()}},150)});
+$('pback').onclick=()=>{pstop();P=null;goHome()};
+$('puse').onclick=()=>{pstop();const f=P.f.slice(Math.floor(P.at*SR),Math.floor((P.at+MAX)*SR));P=null;if(peakOf(f)<.002)toast('ここには音がありませんでした');addPhrase(f)};
+
 /* メニュー */
 const closeMenu=()=>{$('menu').hidden=true;$('more').focus({preventScroll:true})};
 $('more').onclick=()=>{if(playing)halt();$('menu').hidden=false;$('exp').focus({preventScroll:true})};$('close').onclick=closeMenu;$('menu').onclick=e=>{if(e.target===$('menu'))closeMenu()};
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('menu').hidden)closeMenu();if(!$('hmenu').hidden)hclose()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('menu').hidden)closeMenu();if(!$('hmenu').hidden)hclose();closeV()}});
 $('exp').onclick=async()=>{const p=cur,b=wav([to16(cut(p,p.start,p.end))]),n=(title(p).replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,40)||'phrase')+'.wav',f=new File([b],n,{type:'audio/wav'});closeMenu();
   if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')toast('書き出せませんでした。もう一度お試しください')}}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9999)}};
@@ -609,7 +719,7 @@ $('rsfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;
 $('del').onclick=()=>{clearTimeout(saveT);$('menu').hidden=true;remove(cur)};
 
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(R)stopRec(true);if(T&&(T.phase==='listen'||T.phase==='ready'))endTry()}else kick()});
-addEventListener('resize',()=>{if(!$('home').hidden)render();kick()});
+addEventListener('resize',()=>{if(!$('home').hidden)render();drawPick();kick()});
 new ResizeObserver(()=>kick()).observe($('stage'));
 (async()=>{try{db=await openDB();items=(await tx('readonly',s=>s.getAll())).sort((a,b)=>b.created-a.created);for(const p of items){if(p.cap==='fade')p.cap='turn';if(p.first||p.last){delete p.first;delete p.last;save(p)}}}catch{toast('この開き方では録音を残せません。プライベートブラウズを終えて開き直してください')}
   try{navigator.serviceWorker?.register('sw.js').catch(()=>{})}catch{}
