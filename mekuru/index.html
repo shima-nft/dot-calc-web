@@ -58,7 +58,8 @@ header button{min-width:56px}header button:disabled{opacity:.35}
 #act{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;min-height:70px;align-items:center}
 .big{min-height:70px;border-radius:16px;font-size:1.1875rem;font-weight:700;line-height:1.3;padding:8px 10px;border:2px solid var(--ink);transition:transform .1s}
 .big:active{transform:scale(.97)}.big small{display:block;font-size:.8125rem;font-weight:400}.fill{background:var(--ink);color:var(--bg)}.wide{grid-column:1/-1}
-.quiet{grid-column:1/-1;justify-self:center;padding:0 24px;font-size:1.0625rem;font-weight:600}.quiet.sm{font-size:.9375rem;font-weight:400}
+.quiet{grid-column:1/-1;position:relative;min-height:70px;font-size:1.0625rem;font-weight:600}.quiet.sm{font-size:.9375rem;font-weight:400}
+.quiet::after{content:"";position:absolute;inset:-22px -20px -18px}
 .quiet svg{display:block;width:22px;height:12px;margin:0 auto 2px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 </style>
 <main id="app">
@@ -266,7 +267,7 @@ let kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('poin
 const focusAct=()=>{if(kb&&!document.querySelector('dialog[open]'))$('act').querySelector('button')?.focus()};
 function flip(quiet,dir=1){
   if(!cur)return;A+=180*dir;pose();const back=(A/180)%2!==0;F.inert=back;B.inert=!back;ink();if(!quiet)paper('flip');
-  if(!open){open=true;buttons();const w=by[cur.en];$('live').textContent=S.dir==='ej'?w.ja:w.en;if(!quiet&&+S.snd)speak(w.en)}
+  if(!open){open=true;openAt=performance.now();buttons();const w=by[cur.en];$('live').textContent=S.dir==='ej'?w.ja:w.en;if(!quiet&&+S.snd)speak(w.en)}
 }
 // 言えたカードは束の奥へ、まだのカードはすぐ後ろへ
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
@@ -349,27 +350,43 @@ let tt;function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearT
 
 // ---- 操作 ----
 document.addEventListener('click',e=>{
-  const s=e.target.closest('[data-say]');if(s){if(moved)return;speak(s.dataset.say);return}
+  const s=e.target.closest('[data-say]');if(s&&!card.contains(s)){speak(s.dataset.say);return}
   if(e.target.closest('[data-close]'))return e.target.closest('dialog').close();
   const b=e.target.closest('button')?.id;
-  if(b==='flip')flip();else if(b==='yes')answer(true);else if(b==='no')answer(false);else if(b==='undo')undo();
+  if(b==='flip')flip();else if(b==='yes'){if(settled())answer(true)}else if(b==='no'){if(settled())answer(false)}else if(b==='undo')undo();
   else if(b==='stop'){if(drill){past=[];finish()}else finish(true)}else if(b==='go')next();else if(b==='drill')startDrill();
   else if(b==='more'){S.day.extra=Math.max(0,S.day.new-S.per-S.day.extra)+S.day.extra+5;save();next()}
   else if(b==='gear')openSet();
 });
 // 指で持ち上げてめくる。めくった後は横へはらって答える
-let g=null,moved=false;
-card.addEventListener('pointerdown',e=>{if(e.button||!e.isPrimary)return;moved=false;g={x:e.clientX,y:e.clientY,t:e.timeStamp,h:card.offsetHeight,btn:e.target.closest('button'),ax:'',dx:0,dy:0}});
+let g=null,heard=0,openAt=0;
+// めくった直後の二度押しで、答えまで押してしまわないように
+const settled=()=>performance.now()-openAt>260;
+// 押す＝聞く。カードのどこを押しても鳴り、例文の近くなら例文を読む
+function hear(y){
+  heard=performance.now();if(!cur)return;
+  const w=by[cur.en],side=(A/180)%2?B:F;
+  // 日→英の答えを見る前は鳴らさず、めくる場所を知らせる
+  if(!open&&S.dir==='je'){if(!calm.matches)$('flip')?.animate([{transform:'none'},{transform:'translateY(-9px)'},{transform:'none'}],{duration:320,easing:'ease-out'});return}
+  const m=side.querySelector('.main'),x=side.querySelector('.ex'),shown=side===B||x.classList.contains('on');
+  const ex=shown&&y>(m.getBoundingClientRect().bottom+x.getBoundingClientRect().top)/2;
+  (ex?x:m).animate([{color:'var(--pen)'},{color:'var(--pen)',offset:.5},{}],600);speak(ex?w.ex:w.en);
+}
+// 読み上げ機能やキーボードから押された時
+card.addEventListener('click',e=>{if(performance.now()-heard<700||performance.now()-lifted<700)return;const t=e.target.closest('.t');hear(t?t.getBoundingClientRect().top+4:0)});
+let lifted=0;
+card.addEventListener('pointerdown',e=>{if(e.button||!e.isPrimary)return;g={x:e.clientX,y:e.clientY,t:e.timeStamp,h:card.offsetHeight,ax:'',dx:0,dy:0}});
 addEventListener('pointermove',e=>{
   if(!g||!e.isPrimary)return;g.dx=e.clientX-g.x;g.dy=e.clientY-g.y;
-  if(!g.ax){if(Math.hypot(g.dx,g.dy)<8)return;g.ax=open&&Math.abs(g.dx)>Math.abs(g.dy)?'x':'y';moved=true;card.classList.add('still')}
-  if(g.ax==='x')pose(g.dx);else pose(0,A+Math.max(-170,Math.min(170,-g.dy/g.h*230)));
+  if(!g.ax){if(Math.hypot(g.dx,g.dy)<14)return;g.ax=open&&Math.abs(g.dx)>Math.abs(g.dy)?'x':'y';card.classList.add('still')}
+  if(g.ax==='x')pose(g.dx);else pose(0,A+Math.max(open?-170:-14,Math.min(170,-g.dy/g.h*230)));
 });
 addEventListener('pointerup',e=>{
-  if(!g||!e.isPrimary)return;const{dx,dy,h,t,ax,btn}=g,v=Math.max(1,e.timeStamp-t);g=null;card.classList.remove('still');
-  if(!ax){if(!btn)flip();return}
+  if(!g||!e.isPrimary)return;const{dx,dy,h,t,ax}=g,v=Math.max(1,e.timeStamp-t);g=null;card.classList.remove('still');
+  if(!ax||Math.hypot(dx,dy)<24){pose();return hear(e.clientY)}
+  lifted=performance.now();
   if(ax==='x'){if(Math.abs(dx)>95||(Math.abs(dx)>40&&Math.abs(dx)/v>.5))return answer(dx>0,dx);return pose()}
-  if(Math.abs(dy)>h*.24||(Math.abs(dy)>26&&Math.abs(dy)/v>.4))flip(false,dy<0?1:-1);else pose();
+  if((open||dy<0)&&(Math.abs(dy)>h*.24||(Math.abs(dy)>56&&Math.abs(dy)/v>.45)))flip(false,dy<0?1:-1);else pose();
 });
 addEventListener('pointercancel',()=>{if(g){g=null;card.classList.remove('still');pose()}});
 addEventListener('resize',()=>{if(cur){fit(F);fit(B)}else if(T)stack()});
