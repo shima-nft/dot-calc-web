@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>めくる 英単語カード</title>
+<meta name="claude:search" content="中学の基本英単語300語を、紙の単語カードのようにめくって覚える学習アプリ。単語だけを見て声に出すと、1秒後に例文がインクのようににじみ出る。指でカードを持ち上げてめくり、「言えた」「まだ」を押すと、忘れかけた頃にまた出てくる。英→日と日→英の切り替え、お手本の音声、例文、苦手の印つき。フラッシュカード、暗記カード、間隔反復。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="めくる">
+<meta name="theme-color" content="#ffcb1f" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#2c2400" media="(prefers-color-scheme:dark)">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest">
+<style>
+@font-face{font-family:Andika;font-weight:400;font-display:swap;src:url(andika-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Andika;font-weight:700;font-display:swap;src:url(andika-latin-700-normal.woff2) format("woff2")}
+/* 文房具の単語カード：黄色い表紙、白い紙、ボールペンの青。英字は読み書きを習う人のための書体 Andika */
+:root{color-scheme:light dark;--bg:light-dark(#ffcb1f,#2c2400);--ink:light-dark(#1a1a2e,#fff3c9);--card:light-dark(#fff,#463a0c);--edge:light-dark(#d9a400,#6d5c1e);--sub:light-dark(#5b5a68,#d9c98e);--pen:light-dark(#1b45c4,#ffd84d);--on:light-dark(#fff,#2c2400);
+--en:Andika,"Hiragino Maru Gothic ProN",sans-serif;--ja:"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* iPhoneの「文字の大きさ」に合わせる */
+@supports (font:-apple-system-body){html{font:-apple-system-body}}
+@media (prefers-contrast:more){:root{--edge:var(--ink);--sub:var(--ink)}}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 var(--ja);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:44px;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--pen);outline-offset:3px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#app{height:100dvh;max-width:560px;margin:auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) 20px max(18px,env(safe-area-inset-bottom))}
+header{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;text-align:center;padding:6px 0}
+header button{font-size:.9375rem;font-weight:600}#undo{justify-self:start;text-align:left}#gear{justify-self:end;text-align:right}
+header button{min-width:56px}header button:disabled{opacity:.35}
+#mode{display:block;font-size:.8125rem;font-weight:400;line-height:1.3}
+#stage{display:grid;place-items:center;padding:28px 0 26px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#deck{position:relative;width:100%;height:100%;max-height:500px;min-height:0;perspective:1300px}
+#deck>i,.side,.ghost{position:absolute;inset:0;background:var(--card);border:1px solid var(--edge);border-radius:14px}
+#deck>i:nth-child(1){transform:translateY(12px) scaleX(.94)}#deck>i:nth-child(2){transform:translateY(6px) scaleX(.97)}
+#card{position:absolute;inset:0;z-index:2;cursor:grab;transform-style:preserve-3d;touch-action:none;transition:transform .42s cubic-bezier(.22,1.15,.36,1)}
+#card.still{transition:none}
+.side{backface-visibility:hidden;-webkit-backface-visibility:hidden}.side.b{transform:rotateX(180deg)}
+.side,.ghost{--k:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(22px*var(--k));text-align:center;padding:62px 22px 46px;overflow:hidden}
+.side::before,.ghost::before{content:"";position:absolute;top:14px;left:50%;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 1px var(--edge)}
+.ghost{z-index:3;pointer-events:none}
+#ring{position:absolute;z-index:4;left:50%;top:-24px;width:56px;height:56px;margin-left:-28px;transform:rotate(90deg);pointer-events:none;fill:none;stroke-width:5}
+#ring .m{stroke:var(--ink)}#ring .t{stroke:var(--pen);stroke-dasharray:145;stroke-dashoffset:145;transition:stroke-dashoffset .3s}
+/* 1秒：リングにインクが満ち、しずくが落ちて、例文がにじむ */
+#ring.go .t{animation:fill .74s cubic-bezier(.4,0,.6,1) forwards}@keyframes fill{to{stroke-dashoffset:0}}
+.drop{position:absolute;top:22px;left:50%;width:9px;height:11px;margin-left:-4.5px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:var(--pen);opacity:0}
+.go .drop{animation:fall .3s .72s cubic-bezier(.55,0,.9,.5)}@keyframes fall{0%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0;transform:translateY(var(--fall,200px)) scale(2.4,.5)}}
+.ink{opacity:0;filter:blur(8px);transform:scale(.95);color:var(--pen);pointer-events:none}
+.ink.on{opacity:1;filter:none;transform:none;color:inherit;pointer-events:auto;transition:opacity .3s,filter .5s,transform .5s,color .9s .15s}
+.t{position:relative;padding:0;min-height:0;max-width:100%;overflow-wrap:anywhere;text-wrap:balance;touch-action:none}
+.e{font-family:var(--en)}.main{font-weight:700;line-height:1.25}
+.main.e{font-size:calc(clamp(2.6rem,15vw,4.4rem)*var(--k));overflow-wrap:normal}.main.e.long{font-size:calc(clamp(2rem,10.5vw,3.2rem)*var(--k))}.main.j{font-size:calc(clamp(1.7rem,8vw,2.5rem)*var(--k))}
+.ex{font-size:calc(1.3125rem*var(--k));line-height:1.5}.ex.j{font-size:calc(1.125rem*var(--k))}
+.t svg{width:20px;height:20px;fill:none;stroke:var(--pen);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-left:7px;vertical-align:-3px}
+.main svg{position:absolute;left:100%;top:50%;margin-top:-10px}
+.foot{position:absolute;left:0;right:0;bottom:14px;font-size:.8125rem;color:var(--sub)}
+#act{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;min-height:70px;align-items:center}
+.big{min-height:70px;border-radius:16px;font-size:1.1875rem;font-weight:700;line-height:1.3;padding:8px 10px;border:2px solid var(--ink);transition:transform .1s}
+.big:active{transform:scale(.97)}.big small{display:block;font-size:.8125rem;font-weight:400}.fill{background:var(--ink);color:var(--bg)}.wide{grid-column:1/-1}
+.quiet{grid-column:1/-1;justify-self:center;padding:0 24px;font-size:1.0625rem;font-weight:600}.quiet.sm{font-size:.9375rem;font-weight:400}
+.quiet svg{display:block;width:22px;height:12px;margin:0 auto 2px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<main id="app">
+<header><button id="undo" disabled>戻す</button><div><span id="mode"></span></div><button id="gear">設定</button></header>
+<div id="stage">
+ <div id="deck"><i></i><i></i>
+  <div id="card" role="group" aria-label="単語カード"><div class="side f"></div><div class="side b"></div></div>
+  <svg id="ring" viewBox="0 0 56 56" aria-hidden="true"><circle class="m" cx="28" cy="28" r="23"/><circle class="t" cx="28" cy="28" r="23"/></svg>
+ </div>
+ <style>
+ #end{width:100%;height:100%;overflow-y:auto;text-align:left}#end h1{font-size:2rem;line-height:1.2;margin:0 0 8px}#end p{margin:0 0 18px;max-width:34em}
+ #piles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:min(38vh,250px);border-bottom:2px solid var(--ink)}
+ #piles div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+ #piles b{display:block;background:repeating-linear-gradient(0deg,var(--card) 0 4px,var(--edge) 4px 5px);border:1px solid var(--edge);border-bottom:0;border-radius:4px 4px 0 0}
+ .names{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;text-align:center;font-size:.8125rem;margin:6px 0 14px}
+ </style>
+ <section id="end" hidden><h1 id="eh"></h1><p id="ep"></p><div id="piles"></div><div class="names"><span>1日</span><span>3日</span><span>7日</span><span>16日</span><span>35日</span><span>90日</span><span>卒業</span></div><p style="font-size:.875rem">右へ行くほど、よく覚えている語です。</p></section>
+</div>
+<div id="act"></div>
+</main>
+<div id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+<style>
+dialog{border:0;padding:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;background:var(--card);color:var(--ink)}
+.in{max-width:560px;margin:auto;padding:calc(env(safe-area-inset-top) + 8px) 20px calc(env(safe-area-inset-bottom) + 40px)}
+.top{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--card);z-index:1}.top h2{margin:0;font-size:1.5rem}.top button{font-weight:700;color:var(--pen);min-width:56px;text-align:right}
+fieldset{border:0;padding:0;margin:22px 0 0}legend,h3{font-weight:700;font-size:1.0625rem;padding:0;margin:0 0 8px}.note{font-size:.875rem;color:var(--sub);margin:8px 0 0}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:2px solid var(--ink);border-radius:12px;overflow:hidden}
+.seg label{position:relative;display:grid;place-items:center;min-height:46px;font-weight:600;cursor:pointer}.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0}
+.seg label:has(:checked){background:var(--ink);color:var(--card)}.seg label:has(:focus-visible){outline:3px solid var(--pen);outline-offset:-5px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.btn{border:2px solid var(--ink);border-radius:12px;padding:0 16px;font-weight:600}
+#paste,#q,#voice{width:100%;border:2px solid var(--sub);border-radius:12px;background:transparent;padding:10px 12px;font-size:1rem;margin-top:10px;min-height:46px}#voice{margin-top:0;color:var(--ink);background:var(--card)}
+#list{list-style:none;padding:0;margin:12px 0 0}#list li{border-bottom:1px solid var(--edge)}#list button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;text-align:left;padding:9px 0}
+#list .e{font-weight:700;font-size:1.125rem}#list small{color:var(--sub);font-size:.875rem;align-self:center}#list .j{grid-column:1/-1;font-size:.9375rem}
+#toast{position:fixed;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 8px);max-width:480px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;font-size:.9375rem;z-index:9}
+</style>
+<dialog id="set" aria-labelledby="sh"><div class="in"><div class="top"><h2 id="sh">設定</h2><button data-close>完了</button></div>
+<fieldset><legend>カードの向き</legend><div class="seg"><label><input type="radio" name="dir" value="ej">英→日</label><label><input type="radio" name="dir" value="je">日→英</label></div><p class="note">英→日は聞いて分かる練習、日→英は話す練習です。記録は向きごとに分けて残ります。</p></fieldset>
+<fieldset><legend>1日の新しい語</legend><div class="seg"><label><input type="radio" name="per" value="5">5語</label><label><input type="radio" name="per" value="10">10語</label><label><input type="radio" name="per" value="20">20語</label></div><p class="note">両方の向きを合わせた数です。「知ってる」を押した語は数えません。</p></fieldset>
+<fieldset><legend>めくった時の音声</legend><div class="seg"><label><input type="radio" name="snd" value="1">鳴らす</label><label><input type="radio" name="snd" value="0">鳴らさない</label></div></fieldset>
+<fieldset><legend>紙の音</legend><div class="seg"><label><input type="radio" name="sfx" value="1">鳴らす</label><label><input type="radio" name="sfx" value="0">鳴らさない</label></div></fieldset>
+<fieldset id="vf"><legend>お手本の声</legend><select id="voice" name="voice" aria-label="お手本の声"></select><p class="note">選ぶと試しに鳴ります。</p></fieldset>
+<fieldset><legend>音声の速さ</legend><div class="seg"><label><input type="radio" name="rate" value="0.65">ゆっくり</label><label><input type="radio" name="rate" value="0.9">ふつう</label></div></fieldset>
+<fieldset><legend>単語</legend><button class="btn" id="openlist">300語の一覧を見る</button></fieldset>
+<fieldset><legend>記録の控え</legend><div class="row"><button class="btn" id="copy">記録をコピー</button><button class="btn" id="restore">控えから戻す</button></div><p class="note">記録はこの端末の中だけに残ります。コピーしたら、メモアプリに貼って保存してください。</p>
+<div id="rbox" hidden><textarea id="paste" rows="4" aria-label="控えの文字" placeholder="控えの文字をここに貼る"></textarea><p class="note">今の記録は、控えの内容に置きかわります。</p><button class="btn" id="dorestore">この控えに置きかえる</button></div></fieldset>
+</div></dialog>
+<dialog id="words" aria-labelledby="wh"><div class="in"><div class="top"><h2 id="wh">単語の一覧</h2><button data-close>閉じる</button></div>
+<input id="q" type="search" placeholder="英語か日本語でさがす" aria-label="単語をさがす"><div class="seg" style="margin-top:10px"><label><input type="radio" name="flt" value="" checked>すべて</label><label><input type="radio" name="flt" value="weak">苦手</label><label><input type="radio" name="flt" value="know">知ってる</label></div><p class="note">押すと音声が鳴ります。</p><ul id="list"></ul></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="words.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), KEY='mekuru.v1';
+const STEP=[1,3,7,16,35,90], DONE=6, KNOW=30, WEAK=5;
+const W=WORDS.map(([en,ja,ex,exj])=>({en,ja,ex,exj})), N=W.length, by=Object.fromEntries(W.map(w=>[w.en,w]));
+// 似た意味の語が続くと混ざりやすいので、離して出す
+const gcd=(a,b)=>b?gcd(b,a%b):a; let st=37; while(gcd(st,N)>1)st++;
+const ORDER=W.map((_,i)=>W[i*st%N].en);
+// つづりだけでは読み方が決まらない語
+const SAY={read:'reed',close:'close it',live:'live in',use:'use it'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+
+// ---- 記録 ----  語ごとに s:段階 d:次に出る日 m:まだの回数 k:知ってる
+const fresh=()=>({v:1,dir:'ej',per:10,snd:1,sfx:1,voice:'',rate:.9,w:{ej:{},je:{}},day:{d:0}});
+// 1日の区切りは午前4時
+const today=()=>{const t=new Date(Date.now()-4*36e5);return Math.floor(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/864e5)};
+let S=fresh(), saveOK=true;
+const valid=o=>o&&o.v===1&&o.w&&o.w.ej&&o.w.je&&o.day;
+try{const o=JSON.parse(localStorage.getItem(KEY));if(valid(o))S={...fresh(),...o}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{if(saveOK)toast('この画面では記録を保存できません。');saveOK=false}};
+const roll=()=>{const d=today();if(S.day.d!==d){S.day={d,new:0,extra:0,rev:{ej:0,je:0},again:{ej:[],je:[]},seen:{ej:[],je:[]}};return true}};
+const rec=()=>S.w[S.dir];
+
+// ---- 出す順番 ----
+let cur=null, open=false, step=0, drill=null, past=[];
+const cap=()=>S.per*10;                       // 1日の復習の上限。残りは翌日以降へ回す
+const due=()=>Object.keys(rec()).filter(e=>by[e]&&rec()[e].s<DONE&&rec()[e].d<=S.day.d).sort((a,b)=>rec()[a].d-rec()[b].d||rec()[a].s-rec()[b].s);
+const revLeft=()=>Math.min(due().length,Math.max(0,cap()-S.day.rev[S.dir]));
+const unseen=()=>ORDER.filter(e=>!rec()[e]);
+const newLeft=()=>due().length>revLeft()&&!S.day.extra?0:Math.min(unseen().length,Math.max(0,S.per+S.day.extra-S.day.new));
+function pick(){
+  if(drill){const q=drill.q;if(!q.length)return null;const i=q.findIndex(x=>x.at<=drill.n);return{en:q[i<0?0:i].en,kind:'drill'}}
+  const a=S.day.again[S.dir], r=revLeft(), n=newLeft();
+  const ready=a.find(x=>x.at<=step)||(!r&&!n&&a[0]);
+  if(ready)return{en:ready.en,kind:'again'};
+  if(r)return{en:due()[0],kind:'rev'};
+  if(n)return{en:unseen()[0],kind:'new'};
+  return null;
+}
+const inDays=n=>n===1?'明日':n+'日後';
+// 押した後どうなるかを1か所で決める
+function after(kind,ok,r){
+  if(kind==='new')return ok?{r:{k:1,s:0,d:KNOW,m:0},t:'30日後に確認'}:{r:{s:0,d:1,m:0},again:1,t:'今日もう一度'};
+  if(kind==='rev'){
+    if(ok){if(r.k)return{r:{...r,s:DONE},t:'卒業'};const s=r.s+1;return s>=DONE?{r:{...r,s:DONE},t:'卒業'}:{r:{...r,s,d:STEP[s]},t:'次は'+inDays(STEP[s])}}
+    // 翌日に出し、そこで言えたら元より2段階短い間隔になる
+    return{r:{s:Math.max(0,r.s-3),d:1,m:(r.m||0)+1},again:1,t:'今日もう一度'};
+  }
+  return ok?{t:kind==='drill'?'記録は変わりません':'次は明日'}:{again:1,t:'もう一度'};
+}
+function answer(ok,x){
+  if(!cur||!open)return;
+  if(roll()){save();next();return toast('日付が変わったので、今日の分に切りかえました。')}
+  past.push(JSON.stringify({w:S.w,day:S.day,dir:S.dir,step,drill,cur}));if(past.length>20)past.shift();
+  const {en,kind}=cur;
+  if(kind==='drill'){drill.q=drill.q.filter(x=>x.en!==en);drill.n++;if(!ok)drill.q.push({en,at:drill.n+4})}
+  else{
+    const D=S.day, a=after(kind,ok,rec()[en]);step++;
+    if(a.r)rec()[en]={...a.r,d:D.d+(a.r.d||0)};
+    if(kind==='rev')D.rev[S.dir]++;
+    if(kind==='new'&&!ok)D.new++;
+    if(!(kind==='new'&&ok)&&!D.seen[S.dir].includes(en))D.seen[S.dir].push(en);
+    D.again[S.dir]=D.again[S.dir].filter(x=>x.en!==en);
+    if(a.again)D.again[S.dir].push({en,at:step+4});
+  }
+  save();leave(ok,x);
+}
+function undo(){
+  if(!past.length)return;const o=JSON.parse(past.pop());
+  S.w=o.w;S.day=o.day;S.dir=o.dir;step=o.step;drill=o.drill;save();show(o.cur);flip(true);
+}
+
+// ---- 音声 ----
+const synth=window.speechSynthesis;let VS=[];
+// おどけた声を外し、自然な声を前に並べる
+const FUN=/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley/i;
+const rank=v=>(/premium|プレミアム/i.test(v.name)?0:/enhanced|拡張/i.test(v.name)?1:/natural|google/i.test(v.name)?2:/samantha|ava|allison|evan|zoe/i.test(v.name)?3:4)+(/US/i.test(v.lang)?0:5);
+const voices=()=>{VS=(synth?synth.getVoices():[]).filter(v=>/^en[-_](US|GB|AU)/i.test(v.lang)&&!FUN.test(v.name)).sort((a,b)=>rank(a)-rank(b))};
+if(synth){voices();synth.addEventListener?.('voiceschanged',voices)}
+let told=false,keep;
+function speak(t){
+  const fail=()=>{if(!told){told=true;toast('音声が出ません。音量と消音の設定を確かめてください。')}};
+  if(!synth)return fail();
+  synth.cancel();const u=keep=new SpeechSynthesisUtterance(SAY[t]||t);const voice=VS.find(v=>v.voiceURI===S.voice)||VS[0];u.lang=voice?.lang||'en-US';if(voice)u.voice=voice;u.rate=+S.rate;
+  let on=false;u.onstart=()=>on=true;u.onerror=e=>{if(!/cancel|interrupt/.test(e.error))fail()};synth.speak(u);setTimeout(()=>{if(!on&&keep===u)fail()},2500);
+}
+
+// 紙の音。録音は使わず、その場で作る
+let AC=null,noise;
+function paper(kind){
+  if(!+S.sfx)return;
+  try{
+    AC??=new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume();
+    if(!noise){noise=AC.createBuffer(1,AC.sampleRate*.3,AC.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+    const hit=(at,len,f0,f1,vol,q)=>{const t=AC.currentTime+at,n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();n.buffer=noise;f.type='bandpass';f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+len);
+      g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+len*.2);g.gain.exponentialRampToValueAtTime(.0001,t+len);n.connect(f).connect(g).connect(AC.destination);n.start(t);n.stop(t+len)};
+    if(kind==='flip'){hit(0,.16,1400,4200,.07,.8);hit(.17,.07,900,260,.34,1.2)}   // すっ、ぱたん
+    else if(kind==='yes'){hit(0,.2,3200,1200,.08,.7);hit(.27,.05,700,220,.2,1.2)}
+    else hit(0,.16,2200,900,.07,.7);
+  }catch{}
+}
+
+// ---- 画面 ----
+const card=$('card'),[F,B]=card.children,ear='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const txt=(t,en,c)=>en?`<button class="t e ${c}${t.length>8?' long':''}" lang="en" data-say="${esc(t)}" aria-label="${esc(t)} を聞く"><span>${esc(t)}</span>${ear}</button>`:`<div class="t j ${c}">${esc(t)}</div>`;
+function status(){
+  const r=rec()[cur.en]||{};
+  if(cur.kind==='new')return'初めての語';if(cur.kind==='drill')return'もう一度練習';
+  if((r.m||0)>=WEAK)return'苦手';if(cur.kind==='again')return'さっきの語';
+  if(r.k)return'「知ってる」の確認';return`あと${DONE-r.s}回言えたら卒業`;
+}
+// A：今の角度。180の倍数で止まり、奇数回なら裏
+let A=0,inkT=0;
+const pose=(x=0,a=A)=>card.style.transform=`translateX(${x}px) rotate(${x/30}deg) rotateX(${a}deg)`;
+function ink(){clearTimeout(inkT);F.querySelector('.ink')?.classList.add('on')}
+function fit(el){let k=1;el.style.setProperty('--k',1);while(k>.55&&(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1))el.style.setProperty('--k',k-=.05)}
+function show(c){
+  cur=c;open=false;A=0;const w=by[c.en],ej=S.dir==='ej';
+  card.classList.add('still');pose();$('ring').classList.remove('go');card.classList.remove('go');
+  const face=(en,i)=>txt(en?w.en:w.ja,en,'main')+txt(en?w.ex:w.exj,en,'ex'+i);
+  F.innerHTML='<span class="drop"></span>'+face(ej,' ink');B.innerHTML=face(!ej,'')+`<div class="foot">${status()}</div>`;
+  F.inert=false;B.inert=true;$('live').textContent=ej?w.en:w.ja;
+  $('deck').hidden=false;$('end').hidden=true;head();buttons();fit(F);fit(B);
+  const x=F.querySelector('.ink');F.style.setProperty('--fall',x.offsetTop+x.offsetHeight/2-26+'px');
+  void card.offsetWidth;card.classList.remove('still');card.classList.add('go');$('ring').classList.add('go');
+  clearTimeout(inkT);inkT=setTimeout(()=>{ink();$('live').textContent=ej?w.ex:w.exj},1000);
+}
+function head(){
+  const n=drill?drill.q.length:revLeft()+newLeft()+S.day.again[S.dir].length;
+  $('mode').textContent=(S.dir==='ej'?'英→日':'日→英')+(drill?' 練習中':'');$('undo').disabled=!past.length;
+  const i=$('deck').querySelectorAll(':scope>i');i[1].hidden=n<2;i[0].hidden=n<3;
+}
+function buttons(){
+  if(!open){$('act').innerHTML=`<button class="quiet" id="flip"><svg viewBox="0 0 22 12" aria-hidden="true"><path d="M3 9.5 11 2.5l8 7"/></svg>声に出して、めくる</button>`+(drill?'<button class="quiet sm" id="quit">練習を終える</button>':'');return focusAct()}
+  const r=rec()[cur.en],k=cur.kind;
+  $('act').innerHTML=`<button class="big" id="no">まだ<small>${after(k,false,r).t}</small></button><button class="big fill" id="yes">${k==='new'?'知ってる':'言えた'}<small>${after(k,true,r).t}</small></button>`;focusAct();
+}
+// キー操作の時だけ、次に押すボタンへ移る
+let kb=false;addEventListener('keydown',()=>kb=true,true);addEventListener('pointerdown',()=>kb=false,true);
+const focusAct=()=>{if(kb&&!document.querySelector('dialog[open]'))$('act').querySelector('button')?.focus()};
+function flip(quiet,dir=1){
+  if(!cur)return;A+=180*dir;pose();const back=(A/180)%2!==0;F.inert=back;B.inert=!back;ink();if(!quiet)paper('flip');
+  if(!open){open=true;buttons();const w=by[cur.en];$('live').textContent=S.dir==='ej'?w.ja:w.en;if(!quiet&&+S.snd)speak(w.en)}
+}
+// 言えたカードは束の奥へ、まだのカードはすぐ後ろへ
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function leave(ok,x=0){
+  const src=(A/180)%2?B:F,g=document.createElement('div');g.className='ghost';g.innerHTML=src.innerHTML;g.style.setProperty('--k',src.style.getPropertyValue('--k'));g.querySelector('.drop')?.remove();g.inert=true;g.setAttribute('aria-hidden','true');
+  paper(ok?'yes':'no');next();
+  if(calm.matches||!cur)return;
+  $('deck').append(g);const s=ok?1:-1,T=ok?460:340;
+  g.animate([{transform:`translateX(${x}px) rotate(${x/30}deg)`,easing:'cubic-bezier(.3,.6,.5,1)'},{transform:ok?'translate(66%,-26%) rotate(11deg) scale(.97)':'translate(-62%,4%) rotate(-8deg)',offset:.5,easing:'cubic-bezier(.5,0,.3,1)'},{transform:ok?'translateY(12px) scaleX(.94)':'translateY(6px) scaleX(.97)'}],{duration:T,fill:'forwards'}).onfinish=()=>g.remove();
+  setTimeout(()=>g.style.zIndex=0,T*.5);
+}
+function next(){const c=pick();c?show(c):finish()}
+function finish(){
+  const was=drill;drill=null;cur=null;synth?.cancel();$('deck').hidden=true;$('end').hidden=false;head();
+  const c=Array(7).fill(0),R=rec();let tm=0,know=0;
+  for(const e in R)if(by[e]){if(R[e].k&&R[e].s<DONE)know++;else c[R[e].s]++;if(R[e].s<DONE&&R[e].d<=S.day.d+1)tm++}
+  $('eh').textContent=was?'練習おわり':'今日の分はおしまい';
+  $('ep').textContent=`明日の復習は${Math.min(tm,cap())}枚です。`+(know?`「知ってる」は${know}語あります。`:'');
+  const m=Math.max(...c,1);$('piles').innerHTML=c.map(n=>`<div>${n||''}<b style="height:${n?Math.max(4,n/m*84):0}%"></b></div>`).join('');
+  const pool=drillSet().length;
+  $('act').innerHTML=(pool?`<button class="big fill${unseen().length?'':' wide'}" id="drill">もう一度練習<small>記録は変わりません</small></button>`:'')+(unseen().length?`<button class="big${pool?'':' wide'}" id="more">新しい語を5語<small>明日の復習が増えます</small></button>`:'');
+}
+const drillSet=()=>[...new Set([...S.day.seen[S.dir],...Object.keys(rec()).filter(e=>by[e]&&rec()[e].m>=WEAK)])];
+function startDrill(){const q=drillSet().map(en=>({en,at:0,r:Math.random()})).sort((a,b)=>a.r-b.r);drill={q,n:0};past=[];next()}
+let tt;function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,4000)}
+
+// ---- 操作 ----
+document.addEventListener('click',e=>{
+  const s=e.target.closest('[data-say]');if(s){if(moved)return;speak(s.dataset.say);return}
+  if(e.target.closest('[data-close]'))return e.target.closest('dialog').close();
+  const b=e.target.closest('button')?.id;
+  if(b==='flip')flip();else if(b==='yes')answer(true);else if(b==='no')answer(false);else if(b==='undo')undo();
+  else if(b==='quit'){past=[];finish()}else if(b==='drill')startDrill();
+  else if(b==='more'){S.day.extra=Math.max(0,S.day.new-S.per-S.day.extra)+S.day.extra+5;save();next()}
+  else if(b==='gear')openSet();
+});
+// 指で持ち上げてめくる。めくった後は横へはらって答える
+let g=null,moved=false;
+card.addEventListener('pointerdown',e=>{if(e.button||!e.isPrimary)return;moved=false;g={x:e.clientX,y:e.clientY,t:e.timeStamp,h:card.offsetHeight,btn:e.target.closest('button'),ax:'',dx:0,dy:0}});
+addEventListener('pointermove',e=>{
+  if(!g||!e.isPrimary)return;g.dx=e.clientX-g.x;g.dy=e.clientY-g.y;
+  if(!g.ax){if(Math.hypot(g.dx,g.dy)<8)return;g.ax=open&&Math.abs(g.dx)>Math.abs(g.dy)?'x':'y';moved=true;card.classList.add('still')}
+  if(g.ax==='x')pose(g.dx);else pose(0,A+Math.max(-170,Math.min(170,-g.dy/g.h*230)));
+});
+addEventListener('pointerup',e=>{
+  if(!g||!e.isPrimary)return;const{dx,dy,h,t,ax,btn}=g,v=Math.max(1,e.timeStamp-t);g=null;card.classList.remove('still');
+  if(!ax){if(!btn)flip();return}
+  if(ax==='x'){if(Math.abs(dx)>95||(Math.abs(dx)>40&&Math.abs(dx)/v>.5))return answer(dx>0,dx);return pose()}
+  if(Math.abs(dy)>h*.24||(Math.abs(dy)>26&&Math.abs(dy)/v>.4))flip(false,dy<0?1:-1);else pose();
+});
+addEventListener('pointercancel',()=>{if(g){g=null;card.classList.remove('still');pose()}});
+addEventListener('resize',()=>{if(cur){fit(F);fit(B)}});
+addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]')||!cur)return;
+  if((e.key===' '||e.key==='Enter')&&!e.target.closest('button')){e.preventDefault();flip()}
+  else if(open&&e.key==='ArrowRight')answer(true);else if(open&&e.key==='ArrowLeft')answer(false);
+});
+function openSet(){$('vf').hidden=!VS.length;$('voice').innerHTML=VS.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)}（${/GB/i.test(v.lang)?'イギリス':/AU/i.test(v.lang)?'オーストラリア':'アメリカ'}）</option>`).join('');$('voice').value=VS.some(v=>v.voiceURI===S.voice)?S.voice:VS[0]?.voiceURI||'';
+  for(const n of['dir','per','snd','sfx','rate'])for(const r of document.getElementsByName(n))r.checked=+r.value===+S[n]||r.value===S[n];$('rbox').hidden=true;$('set').showModal()}
+$('set').addEventListener('change',e=>{const n=e.target.name;if(!n)return;const v=e.target.value;S[n]=n==='dir'||n==='voice'?v:+v;if(n==='dir'){drill=null;past=[];step+=5}save();if(!drill&&(n==='dir'||n==='per'))next();if(n==='rate'||n==='voice')speak('Nice to meet you.')});
+$('openlist').onclick=()=>{list();$('words').showModal()};
+$('words').addEventListener('input',()=>list());
+function list(){
+  const q=$('q').value.trim().toLowerCase(),f=document.querySelector('[name=flt]:checked').value,R=rec();
+  const a=W.filter(w=>(!q||w.en.includes(q)||w.ja.includes(q))&&(!f||(f==='weak'?(R[w.en]?.m||0)>=WEAK:R[w.en]?.k)));
+  const t=r=>!r?'まだ出ていない':r.s>=DONE?'卒業':r.m>=WEAK?'苦手':r.k?'知ってる':r.d<=S.day.d?'今日':inDays(r.d-S.day.d);
+  $('list').innerHTML=a.map(w=>`<li><button data-say="${esc(w.en)}"><span class="e" lang="en">${esc(w.en)}</span><small>${t(R[w.en])}</small><span class="j">${esc(w.ja)}</span></button></li>`).join('')||'<li class="note" style="border:0">当てはまる語はありません。</li>';
+}
+$('copy').onclick=async()=>{const t=JSON.stringify(S);try{await navigator.clipboard.writeText(t);toast('コピーしました。メモアプリに貼ってください。')}catch{$('rbox').hidden=false;$('paste').value=t;$('paste').select();toast('下の文字を全部選んでコピーしてください。')}};
+$('restore').onclick=()=>{$('rbox').hidden=!$('rbox').hidden};
+$('dorestore').onclick=()=>{let o;try{o=JSON.parse($('paste').value.trim())}catch{}
+  if(!valid(o))return toast('控えとして読めません。文字を全部貼ったか確かめてください。');
+  S={...fresh(),...o};drill=null;past=[];step=0;for(const d of['ej','je'])for(const x of S.day.again?.[d]||[])x.at=0;roll();save();$('paste').value='';$('set').close();next();toast('控えの記録に戻しました。')};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&roll()){drill=null;past=[];save();next()}});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+navigator.storage?.persist?.().catch(()=>{});
+roll();for(const d of['ej','je'])for(const x of S.day.again[d])x.at=0;save();next();
+}
+</script></body></html>
