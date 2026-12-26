@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>めくる 英単語カード</title>
-<meta name="claude:search" content="中学の基本英単語300語を、紙の単語カードのようにめくって覚える学習アプリ。単語だけを見て声に出すと、1秒後に例文がインクのようににじみ出る。指でカードを持ち上げてめくり、「言えた」「まだ」を押すと、忘れかけた頃にまた出てくる。英→日と日→英の切り替え、お手本の音声、例文、苦手の印つき。フラッシュカード、暗記カード、間隔反復。">
+<meta name="claude:search" content="中学の基本英単語300語を、紙の単語カードのようにめくって覚える学習アプリ。単語だけを見て声に出すと、1秒後に例文がインクのようににじみ出る。指でカードを持ち上げてめくり、「言えた」「まだ」を押すと、忘れかけた頃にまた出てくる。英→日と日→英の切り替え、お手本の音声、例文、苦手の印つき。やめると、その日めくったカードが積み上がって束になり、枚数と厚みが出る。フラッシュカード、暗記カード、間隔反復。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="めくる">
 <meta name="theme-color" content="#ffcb1f" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#2c2400" media="(prefers-color-scheme:dark)">
@@ -24,10 +24,12 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;
 </style></head><body>
 <style>
 #app{height:100dvh;max-width:560px;margin:auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) 20px max(18px,env(safe-area-inset-bottom))}
+/* ホーム画面から開いた時は、iPhone上端のぼかしに文字がかからない位置まで下げる */
+@media (display-mode:standalone){#app{padding-top:calc(env(safe-area-inset-top) + 26px)}.in{padding-top:calc(env(safe-area-inset-top) + 34px)!important}}
 header{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;text-align:center;padding:6px 0}
 header button{font-size:.9375rem;font-weight:600}#undo{justify-self:start;text-align:left}#gear{justify-self:end;text-align:right}
 header button{min-width:56px}header button:disabled{opacity:.35}
-#mode{display:block;font-size:.8125rem;font-weight:400;line-height:1.3}
+#stop{justify-self:center;padding:0 16px;grid-column:2}#gear{grid-column:3}
 #stage{display:grid;place-items:center;padding:28px 0 26px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #deck{position:relative;width:100%;height:100%;max-height:500px;min-height:0;perspective:1300px}
 #deck>i,.side,.ghost{position:absolute;inset:0;background:var(--card);border:1px solid var(--edge);border-radius:14px}
@@ -60,20 +62,25 @@ header button{min-width:56px}header button:disabled{opacity:.35}
 .quiet svg{display:block;width:22px;height:12px;margin:0 auto 2px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 </style>
 <main id="app">
-<header><button id="undo" disabled>戻す</button><div><span id="mode"></span></div><button id="gear">設定</button></header>
+<header><button id="undo" disabled>戻す</button><button id="stop" disabled>ここまで</button><button id="gear">設定</button></header>
 <div id="stage">
  <div id="deck"><i></i><i></i>
   <div id="card" role="group" aria-label="単語カード"><div class="side f"></div><div class="side b"></div></div>
   <svg id="ring" viewBox="0 0 56 56" aria-hidden="true"><circle class="m" cx="28" cy="28" r="23"/><circle class="t" cx="28" cy="28" r="23"/></svg>
  </div>
  <style>
- #end{width:100%;height:100%;overflow-y:auto;text-align:left}#end h1{font-size:2rem;line-height:1.2;margin:0 0 8px}#end p{margin:0 0 18px;max-width:34em}
- #piles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:min(38vh,250px);border-bottom:2px solid var(--ink)}
+ #end{width:100%;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;text-align:center}#end h1{font-size:1.25rem;line-height:1.3;margin:0}#end p{margin:0;font-size:.9375rem;color:var(--sub)}
+ #stage{grid-template-rows:minmax(0,1fr)}#pw{position:relative}#pile{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+ #sum{min-height:9.2rem;display:grid;align-content:start;justify-items:center;gap:2px}
+ #cnt{font-family:var(--en);font-weight:700;font-size:3.5rem;line-height:1.1;font-variant-numeric:tabular-nums}#cnt small{font-family:var(--ja);font-size:1.375rem;margin-left:4px}
+ #thick{font-size:1.125rem;font-weight:600;margin-bottom:6px}#cap b{display:block;font-family:var(--en);font-size:2.5rem;line-height:1.3}#cap{font-size:1.125rem}
+ @media (max-height:620px){#hint{display:none}#cnt{font-size:2.5rem}#sum{min-height:7rem}}
+ #piles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:170px;border-bottom:2px solid var(--ink)}
  #piles div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
  #piles b{display:block;background:repeating-linear-gradient(0deg,var(--card) 0 4px,var(--edge) 4px 5px);border:1px solid var(--edge);border-bottom:0;border-radius:4px 4px 0 0}
- .names{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;text-align:center;font-size:.8125rem;margin:6px 0 14px}
+ .names{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;text-align:center;font-size:.8125rem;margin:6px 0 0}
  </style>
- <section id="end" hidden><h1 id="eh"></h1><p id="ep"></p><div id="piles"></div><div class="names"><span>1日</span><span>3日</span><span>7日</span><span>16日</span><span>35日</span><span>90日</span><span>卒業</span></div><p style="font-size:.875rem">右へ行くほど、よく覚えている語です。</p></section>
+ <section id="end" hidden><h1 id="eh"></h1><div id="pw"><canvas id="pile" role="img"></canvas></div><div><div id="sum"><div id="cnt"></div><div id="thick"></div><p id="ep"></p><p id="hint">束を指でなぞると、めくった語が見えます。</p></div><div id="cap" hidden></div></div></section>
 </div>
 <div id="act"></div>
 </main>
@@ -100,6 +107,7 @@ fieldset{border:0;padding:0;margin:22px 0 0}legend,h3{font-weight:700;font-size:
 <fieldset id="vf"><legend>お手本の声</legend><select id="voice" name="voice" aria-label="お手本の声"></select><p class="note">選ぶと試しに鳴ります。</p></fieldset>
 <fieldset><legend>音声の速さ</legend><div class="seg"><label><input type="radio" name="rate" value="0.65">ゆっくり</label><label><input type="radio" name="rate" value="0.9">ふつう</label></div></fieldset>
 <fieldset><legend>単語</legend><button class="btn" id="openlist">300語の一覧を見る</button></fieldset>
+<fieldset><legend>覚え具合</legend><div id="piles"></div><div class="names"><span>1日</span><span>3日</span><span>7日</span><span>16日</span><span>35日</span><span>90日</span><span>卒業</span></div><p class="note" id="pn"></p></fieldset>
 <fieldset><legend>記録の控え</legend><div class="row"><button class="btn" id="copy">記録をコピー</button><button class="btn" id="restore">控えから戻す</button></div><p class="note">記録はこの端末の中だけに残ります。コピーしたら、メモアプリに貼って保存してください。</p>
 <div id="rbox" hidden><textarea id="paste" rows="4" aria-label="控えの文字" placeholder="控えの文字をここに貼る"></textarea><p class="note">今の記録は、控えの内容に置きかわります。</p><button class="btn" id="dorestore">この控えに置きかえる</button></div></fieldset>
 </div></dialog>
@@ -126,8 +134,14 @@ const today=()=>{const t=new Date(Date.now()-4*36e5);return Math.floor(Date.UTC(
 let S=fresh(), saveOK=true;
 const valid=o=>o&&o.v===1&&o.w&&o.w.ej&&o.w.je&&o.day;
 try{const o=JSON.parse(localStorage.getItem(KEY));if(valid(o))S={...fresh(),...o}}catch{}
+// log：今日めくった語を順番に。total：これまでの枚数。前の版の記録には無いので、残っている分から起こす
+const grown=()=>{
+  if(S.total==null)S.total=['ej','je'].reduce((n,d)=>n+Object.keys(S.w[d]).length,0);
+  if(S.day.d&&!S.day.log)S.day.log=['ej','je'].flatMap(d=>[...Object.keys(S.w[d]).filter(e=>S.w[d][e].k&&S.w[d][e].s<6&&S.w[d][e].d===S.day.d+30),...S.day.seen[d]]);
+};
+grown();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{if(saveOK)toast('この画面では記録を保存できません。');saveOK=false}};
-const roll=()=>{const d=today();if(S.day.d!==d){S.day={d,new:0,extra:0,rev:{ej:0,je:0},again:{ej:[],je:[]},seen:{ej:[],je:[]}};return true}};
+const roll=()=>{const d=today();if(S.day.d!==d){S.day={d,new:0,extra:0,rev:{ej:0,je:0},again:{ej:[],je:[]},seen:{ej:[],je:[]},log:[]};return true}};
 const rec=()=>S.w[S.dir];
 
 // ---- 出す順番 ----
@@ -159,8 +173,9 @@ function after(kind,ok,r){
 }
 function answer(ok,x){
   if(!cur||!open)return;
-  if(roll()){save();next();return toast('日付が変わったので、今日の分に切りかえました。')}
-  past.push(JSON.stringify({w:S.w,day:S.day,dir:S.dir,step,drill,cur}));if(past.length>20)past.shift();
+  if(roll()){piled=0;save();next();return toast('日付が変わったので、今日の分に切りかえました。')}
+  past.push(JSON.stringify({w:S.w,day:S.day,total:S.total,dir:S.dir,step,drill,cur}));if(past.length>20)past.shift();
+  S.day.log.push(cur.en);S.total++;
   const {en,kind}=cur;
   if(kind==='drill'){drill.q=drill.q.filter(x=>x.en!==en);drill.n++;if(!ok)drill.q.push({en,at:drill.n+4})}
   else{
@@ -176,7 +191,7 @@ function answer(ok,x){
 }
 function undo(){
   if(!past.length)return;const o=JSON.parse(past.pop());
-  S.w=o.w;S.day=o.day;S.dir=o.dir;step=o.step;drill=o.drill;save();show(o.cur);flip(true);
+  S.w=o.w;S.day=o.day;S.total=o.total;S.dir=o.dir;step=o.step;drill=o.drill;save();show(o.cur);flip(true);
 }
 
 // ---- 音声 ----
@@ -205,6 +220,8 @@ function paper(kind){
       g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+len*.2);g.gain.exponentialRampToValueAtTime(.0001,t+len);n.connect(f).connect(g).connect(AC.destination);n.start(t);n.stop(t+len)};
     if(kind==='flip'){hit(0,.16,1400,4200,.07,.8);hit(.17,.07,900,260,.34,1.2)}   // すっ、ぱたん
     else if(kind==='yes'){hit(0,.2,3200,1200,.08,.7);hit(.27,.05,700,220,.2,1.2)}
+    else if(kind==='tick')hit(0,.045,1500+Math.random()*900,700,.09,1);
+    else if(kind==='land'){hit(0,.07,900,240,.34,1.2)}
     else hit(0,.16,2200,900,.07,.7);
   }catch{}
 }
@@ -236,11 +253,11 @@ function show(c){
 }
 function head(){
   const n=drill?drill.q.length:revLeft()+newLeft()+S.day.again[S.dir].length;
-  $('mode').textContent=(S.dir==='ej'?'英→日':'日→英')+(drill?' 練習中':'');$('undo').disabled=!past.length;
+  $('stop').hidden=!cur;$('stop').disabled=!S.day.log.length;$('undo').disabled=!past.length;
   const i=$('deck').querySelectorAll(':scope>i');i[1].hidden=n<2;i[0].hidden=n<3;
 }
 function buttons(){
-  if(!open){$('act').innerHTML=`<button class="quiet" id="flip"><svg viewBox="0 0 22 12" aria-hidden="true"><path d="M3 9.5 11 2.5l8 7"/></svg>声に出して、めくる</button>`+(drill?'<button class="quiet sm" id="quit">練習を終える</button>':'');return focusAct()}
+  if(!open){$('act').innerHTML=`<button class="quiet" id="flip"><svg viewBox="0 0 22 12" aria-hidden="true"><path d="M3 9.5 11 2.5l8 7"/></svg>声に出して、めくる</button>`;return focusAct()}
   const r=rec()[cur.en],k=cur.kind;
   $('act').innerHTML=`<button class="big" id="no">まだ<small>${after(k,false,r).t}</small></button><button class="big fill" id="yes">${k==='new'?'知ってる':'言えた'}<small>${after(k,true,r).t}</small></button>`;focusAct();
 }
@@ -262,15 +279,69 @@ function leave(ok,x=0){
   setTimeout(()=>g.style.zIndex=0,T*.5);
 }
 function next(){const c=pick();c?show(c):finish()}
-function finish(){
-  const was=drill;drill=null;cur=null;synth?.cancel();$('deck').hidden=true;$('end').hidden=false;head();
-  const c=Array(7).fill(0),R=rec();let tm=0,know=0;
-  for(const e in R)if(by[e]){if(R[e].k&&R[e].s<DONE)know++;else c[R[e].s]++;if(R[e].s<DONE&&R[e].d<=S.day.d+1)tm++}
-  $('eh').textContent=was?'練習おわり':'今日の分はおしまい';
-  $('ep').textContent=`明日の復習は${Math.min(tm,cap())}枚です。`+(know?`「知ってる」は${know}語あります。`:'');
-  const m=Math.max(...c,1);$('piles').innerHTML=c.map(n=>`<div>${n||''}<b style="height:${n?Math.max(4,n/m*84):0}%"></b></div>`).join('');
-  const pool=drillSet().length;
-  $('act').innerHTML=(pool?`<button class="big fill${unseen().length?'':' wide'}" id="drill">もう一度練習<small>記録は変わりません</small></button>`:'')+(unseen().length?`<button class="big${pool?'':' wide'}" id="more">新しい語を5語<small>明日の復習が増えます</small></button>`:'');
+function finish(early){
+  const was=drill;drill=null;cur=null;clearTimeout(inkT);synth?.cancel();$('deck').hidden=true;$('end').hidden=false;head();
+  let tm=0;for(const e in rec())if(by[e]&&rec()[e].s<DONE&&rec()[e].d<=S.day.d+1)tm++;
+  $('eh').textContent=was?'練習おわり':early?'ここまでの束':'今日の分はおしまい';
+  $('ep').innerHTML=`これまでの束は ${S.total.toLocaleString()}枚、${thick(S.total)}<br>`+(early?'続きはいつでもめくれます。':`明日の復習は${Math.min(tm,cap())}枚です。`);
+  $('hint').hidden=!!S.riffled||S.day.log.length<2;
+  $('pile').setAttribute('aria-label',`今日めくった${S.day.log.length}枚の束`);$('live').textContent=`今日は${S.day.log.length}枚めくりました。`;
+  const pool=!early&&drillSet().length,more=!early&&unseen().length;
+  $('act').innerHTML=early?'<button class="big fill wide" id="go">続きをめくる</button>':(pool?`<button class="big fill${more?'':' wide'}" id="drill">もう一度練習<small>予定は変わりません</small></button>`:'')+(more?`<button class="big${pool?'':' wide'}" id="more">新しい語を5語<small>明日の復習が増えます</small></button>`:'');
+  focusAct();stack();
+}
+// 紙1枚を0.2mmとして数える
+const thick=n=>{const m=n*.2;return'約'+(m<10?m.toFixed(1)+'mm':m<1000?(m/10).toFixed(1)+'cm':(m/1000).toFixed(2)+'m')};
+const cv=$('pile'),cx=cv.getContext('2d');
+let piled=0,T=null,raf=0,rif=-1,gap=0;              // piled：もう積んである枚数 rif：なぞっている位置
+const hue=v=>{cv.style.color=`var(--${v})`;const c=getComputedStyle(cv).color;cv.style.color='';return c};
+const jit=(i,k)=>{const v=Math.sin(i*127.1+k*311.7)*43758.5453;return(v-Math.floor(v))*2-1};
+function stack(){
+  cancelAnimationFrame(raf);rif=-1;gap=0;$('cap').hidden=true;$('sum').hidden=false;
+  const L=S.day.log,n=L.length,q=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*q;cv.height=h*q;
+  piled=Math.min(piled,n);if(calm.matches)piled=n;
+  const cw=Math.min(w*.66,250),fh=cw*.37,room=Math.max(20,h-fh*2-34),skip=Math.ceil(n/260);
+  T={L,n,q,w,h,cw,fh,skip,lv:Math.min(4,room/Math.max(1,n)),from:piled,t0:performance.now(),gapMs:Math.min(110,2300/Math.max(1,n-piled)),tick:0,
+    c:{card:hue('card'),edge:hue('edge'),ink:hue('ink'),bg:hue('bg')}};
+  frame(T.t0);
+}
+function sheet(i,y,word,x=0,rot=0){
+  const{cw,fh,c,w}=T;cx.save();cx.translate(w/2+jit(i,1)*3+x,y);cx.scale(1,.5);cx.rotate(jit(i,2)*.022+rot);
+  const H=fh*2;cx.beginPath();cx.roundRect(-cw/2,-H/2,cw,H,12);cx.fillStyle=c.card;cx.fill();cx.strokeStyle=c.edge;cx.lineWidth=1.2;cx.stroke();
+  if(word){cx.fillStyle=c.bg;cx.beginPath();cx.arc(0,-H/2+20,9,0,7);cx.fill();
+    cx.fillStyle=c.ink;cx.textAlign='center';cx.textBaseline='middle';let f=cw*.23;cx.font=`700 ${f}px Andika,sans-serif`;const m=cx.measureText(word).width;if(m>cw*.84)cx.font=`700 ${f*cw*.84/m}px Andika,sans-serif`;
+    cx.save();cx.scale(1,1.35);cx.fillText(word,0,8);cx.restore()}
+  cx.restore();
+}
+function frame(now){
+  const{L,n,q,w,h,fh,lv,skip,from,t0,gapMs}=T,FALL=300,el=now-t0;
+  let down=from;while(down<n&&el>=(down-from)*gapMs+FALL)down++;
+  if(down>piled){piled=down;if(now-T.tick>55){T.tick=now;paper(down===n?'land':'tick')}else if(down===n)paper('land')}
+  cx.setTransform(q,0,0,q,0,0);cx.clearRect(0,0,w,h);
+  const base=h-fh/2-6,Y=i=>base-i*lv;
+  gap+=((rif>=0?1:0)-gap)*.3;if(gap<.01)gap=0;if(gap>.99)gap=1;
+  const cutAt=T.at??-1,lift=gap*(fh+16);
+  for(let i=0;i<down;i+=skip){const up=cutAt>=0&&i>cutAt;sheet(i,Y(i)-(up?lift:0),'',up?gap*10:0,up?gap*.05:0);
+    if(cutAt>=0&&i<=cutAt&&i+skip>cutAt&&gap)sheet(cutAt,Y(cutAt),L[cutAt])}
+  if(down){const i=down-1,up=cutAt>=0&&i>cutAt;sheet(i,Y(i)-(up?lift:0),L[i],up?gap*10:0,up?gap*.05:0)}
+  for(let i=down;i<n;i++){const p=(el-(i-from)*gapMs)/FALL;if(p<=0)break;sheet(i,Y(i)-(1-p*p)*(Y(i)+fh),L[i],0,(1-p)*jit(i,3)*.35)}
+  $('cnt').innerHTML=`${down.toLocaleString()}<small>枚</small>`;$('thick').textContent='厚さ '+thick(down);
+  if($('end').hidden)return;
+  if(down<n||rif>=0||gap)raf=requestAnimationFrame(frame);else T.at=-1;
+}
+// 束をなぞると、指の所で割れてその語が見える
+function riffle(e){
+  const{n,h,L}=T;if(!n)return;const y=e.clientY-cv.getBoundingClientRect().top,i=Math.max(0,Math.min(n-1,Math.round((1-(y-h*.12)/(h*.76))*(n-1))));
+  if(i!==T.at||rif<0){T.at=i;const w=by[L[i]];if(w)$('cap').innerHTML=`<b lang="en">${esc(w.en)}</b>${esc(w.ja)}`;const t=performance.now();if(t-T.tick>45){T.tick=t;paper('tick')}}
+  rif=i;$('cap').hidden=false;$('sum').hidden=true;if(!S.riffled){S.riffled=1;save()}
+}
+cv.addEventListener('pointerdown',e=>{if(!T)return;if(piled<T.n){T.t0=-1e6;return}cv.setPointerCapture(e.pointerId);riffle(e);cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)});
+cv.addEventListener('pointermove',e=>{if(rif>=0)riffle(e)});
+for(const t of['pointerup','pointercancel'])cv.addEventListener(t,()=>{if(rif<0)return;rif=-1;paper('land');$('cap').hidden=true;$('sum').hidden=false;$('hint').hidden=true});
+function levels(){
+  const c=Array(7).fill(0),R=rec();let know=0;for(const e in R)if(by[e]){if(R[e].k&&R[e].s<DONE)know++;else c[R[e].s]++}
+  const m=Math.max(...c,1);$('piles').innerHTML=c.map(n=>`<div>${n?`${n}<b style="height:${Math.max(4,n/m*82)}%"></b>`:''}</div>`).join('');
+  $('pn').textContent=`${S.dir==='ej'?'英→日':'日→英'}の記録です。右へ行くほど、よく覚えている語です。`+(know?`「知ってる」は${know}語あります。`:'');
 }
 const drillSet=()=>[...new Set([...S.day.seen[S.dir],...Object.keys(rec()).filter(e=>by[e]&&rec()[e].m>=WEAK)])];
 function startDrill(){const q=drillSet().map(en=>({en,at:0,r:Math.random()})).sort((a,b)=>a.r-b.r);drill={q,n:0};past=[];next()}
@@ -282,7 +353,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-close]'))return e.target.closest('dialog').close();
   const b=e.target.closest('button')?.id;
   if(b==='flip')flip();else if(b==='yes')answer(true);else if(b==='no')answer(false);else if(b==='undo')undo();
-  else if(b==='quit'){past=[];finish()}else if(b==='drill')startDrill();
+  else if(b==='stop'){if(drill){past=[];finish()}else finish(true)}else if(b==='go')next();else if(b==='drill')startDrill();
   else if(b==='more'){S.day.extra=Math.max(0,S.day.new-S.per-S.day.extra)+S.day.extra+5;save();next()}
   else if(b==='gear')openSet();
 });
@@ -301,15 +372,15 @@ addEventListener('pointerup',e=>{
   if(Math.abs(dy)>h*.24||(Math.abs(dy)>26&&Math.abs(dy)/v>.4))flip(false,dy<0?1:-1);else pose();
 });
 addEventListener('pointercancel',()=>{if(g){g=null;card.classList.remove('still');pose()}});
-addEventListener('resize',()=>{if(cur){fit(F);fit(B)}});
+addEventListener('resize',()=>{if(cur){fit(F);fit(B)}else if(T)stack()});
 addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')||!cur)return;
   if((e.key===' '||e.key==='Enter')&&!e.target.closest('button')){e.preventDefault();flip()}
   else if(open&&e.key==='ArrowRight')answer(true);else if(open&&e.key==='ArrowLeft')answer(false);
 });
-function openSet(){$('vf').hidden=!VS.length;$('voice').innerHTML=VS.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)}（${/GB/i.test(v.lang)?'イギリス':/AU/i.test(v.lang)?'オーストラリア':'アメリカ'}）</option>`).join('');$('voice').value=VS.some(v=>v.voiceURI===S.voice)?S.voice:VS[0]?.voiceURI||'';
+function openSet(){levels();$('vf').hidden=!VS.length;$('voice').innerHTML=VS.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)}（${/GB/i.test(v.lang)?'イギリス':/AU/i.test(v.lang)?'オーストラリア':'アメリカ'}）</option>`).join('');$('voice').value=VS.some(v=>v.voiceURI===S.voice)?S.voice:VS[0]?.voiceURI||'';
   for(const n of['dir','per','snd','sfx','rate'])for(const r of document.getElementsByName(n))r.checked=+r.value===+S[n]||r.value===S[n];$('rbox').hidden=true;$('set').showModal()}
-$('set').addEventListener('change',e=>{const n=e.target.name;if(!n)return;const v=e.target.value;S[n]=n==='dir'||n==='voice'?v:+v;if(n==='dir'){drill=null;past=[];step+=5}save();if(!drill&&(n==='dir'||n==='per'))next();if(n==='rate'||n==='voice')speak('Nice to meet you.')});
+$('set').addEventListener('change',e=>{const n=e.target.name;if(!n)return;const v=e.target.value;S[n]=n==='dir'||n==='voice'?v:+v;if(n==='dir'){drill=null;past=[];step+=5}save();levels();if(!drill&&(n==='dir'||n==='per'))next();if(n==='rate'||n==='voice')speak('Nice to meet you.')});
 $('openlist').onclick=()=>{list();$('words').showModal()};
 $('words').addEventListener('input',()=>list());
 function list(){
@@ -322,10 +393,11 @@ $('copy').onclick=async()=>{const t=JSON.stringify(S);try{await navigator.clipbo
 $('restore').onclick=()=>{$('rbox').hidden=!$('rbox').hidden};
 $('dorestore').onclick=()=>{let o;try{o=JSON.parse($('paste').value.trim())}catch{}
   if(!valid(o))return toast('控えとして読めません。文字を全部貼ったか確かめてください。');
-  S={...fresh(),...o};drill=null;past=[];step=0;for(const d of['ej','je'])for(const x of S.day.again?.[d]||[])x.at=0;roll();save();$('paste').value='';$('set').close();next();toast('控えの記録に戻しました。')};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&roll()){drill=null;past=[];save();next()}});
+  S={...fresh(),...o};grown();piled=0;drill=null;past=[];step=0;for(const d of['ej','je'])for(const x of S.day.again?.[d]||[])x.at=0;roll();save();$('paste').value='';$('set').close();next();toast('控えの記録に戻しました。')};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&roll()){piled=0;drill=null;past=[];save();next()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 navigator.storage?.persist?.().catch(()=>{});
-roll();for(const d of['ej','je'])for(const x of S.day.again[d])x.at=0;save();next();
+roll();for(const d of['ej','je'])for(const x of S.day.again[d])x.at=0;piled=S.day.log.length;save();next();
+document.fonts?.ready.then(()=>{if(!cur&&T&&piled===T.n)stack()});
 }
 </script></body></html>
